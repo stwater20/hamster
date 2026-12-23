@@ -1,0 +1,45 @@
+import { T, lin, v3, clamp } from './gfx.js';
+import { Hamster } from './hamster.js';
+import { World } from './world.js';
+import { Post } from './post.js';
+import { Sound } from './audio.js';
+import { UI } from './ui.js';
+import { Input, isTouch } from './input.js';
+import { Game, load } from './game.js';
+import { t, setNamer } from './i18n.js';
+
+const $ = (s) => document.querySelector(s), canvas = $('#scene'), go = $('#start'), params = new URLSearchParams(location.search), wait = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+
+function lights(renderer) {
+  const s = new T.Scene(), p = (c, i, x, y, z, w, h) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: lin(c).multiplyScalar(i), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
+  s.background = lin('#1b2338'); p('#b9ccff', 7, 60, 30, -10, 40, 40); p('#ffb469', 7, -30, 14, -40, 16, 12); p('#39456a', 1.2, 0, 80, 0, 160, 160); p('#4a3526', .8, 0, -40, 0, 200, 200); return new T.PMREMGenerator(renderer).fromScene(s, .03).texture;
+}
+function guess(gl) {
+  if (isTouch) return (navigator.deviceMemory || 4) >= 6 || /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 1 : 0; const d = gl.getExtension('WEBGL_debug_renderer_info'), n = d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : ''; if (/SwiftShader|llvmpipe|Basic Render/i.test(n)) return 0; if (/Intel/i.test(n) && !/Arc/i.test(n)) return 1; return 2;
+}
+async function boot() {
+  const S = load(); setNamer(() => S.name); let renderer; try { renderer = new T.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false }); if (!renderer.capabilities.isWebGL2) throw 0; } catch { document.documentElement.classList.add('nogl'); go.textContent = t('nogl'); go.disabled = true; return; }
+  const set = S.set.q, Q = params.has('q') ? +params.get('q') : set === 'auto' ? guess(renderer.getContext()) : +set; renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.toneMapping = T.NoToneMapping;
+  await Promise.race([document.fonts?.load('40px Huninn', '碳吉論文final倉鼠座').catch(() => {}), wait(1600)]); await wait(20);
+  const scene = new T.Scene(); scene.background = lin('#0a0f1e'); scene.fog = new T.Fog('#10182c', 220, 620); const camera = new T.PerspectiveCamera(36, 1, 1, 900); scene.environment = lights(renderer); scene.environmentIntensity = .62;
+  const world = new World(renderer, scene, Q, t('world')); await wait(); const ham = new Hamster(Q); ham.setCoat(S.coat); scene.add(ham.group); const post = new Post(renderer, Q), sound = new Sound(), ui = new UI(); post.mOut.uniforms.uExp.value = 1.18; Object.assign(sound, { musicOn: S.set.music, sfxOn: S.set.sfx, vol: S.set.vol });
+  const game = new Game({ scene, camera, world, ham, sound, ui, post, save: S, quality: Q }); game.renderer = renderer; ui.g = game; const input = ui.input = new Input(canvas, game, ui); setNamer(() => game.S.name);
+
+  /* resolution follows the frame rate */
+  let scale = 1, W = 0, H = 0; const cap = [.7e6, 1.5e6, 2.9e6][Q]; const size = () => { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2), k = Math.min(1, Math.sqrt(cap / (w * h * d * d))) * scale; W = Math.max(2, Math.round(w * d * k)); H = Math.max(2, Math.round(h * d * k)); renderer.setSize(W, H, false); post.setSize(W, H); camera.aspect = w / h; camera.updateProjectionMatrix(); }; size(); addEventListener('resize', size);
+  const draw = (time) => { camera.updateMatrixWorld(); ham.U.uKey.value.copy(world.moonDir).transformDirection(camera.matrixWorldInverse); post.render(scene, camera, time); };
+  game.capture = () => { const s0 = scale; scale = 1; size(); draw(1); const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(canvas, 0, 0); scale = s0; size(); draw(1); return c; };
+  let last = performance.now(), acc = 0, n = 0, hero = true, slow = 0; new IntersectionObserver(([e]) => { hero = e.isIntersecting; }).observe($('#hero'));
+  const frame = (now) => {
+    requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; if (!ui.playing && !hero || document.hidden) return; const dt = Math.min(raw, .05); input.poll(dt); if (!(ui.blocking && !game.photo.on)) { game.update(dt); } else ui.frame(game, dt); draw(now / 1000);
+    if (raw < .2) { acc += raw; if (++n === 40) { const ms = acc / n * 1000; acc = n = 0; if (ms > 23 && scale > .52) { if (++slow > 1) { slow = 0; scale = Math.max(.5, scale * .84); size(); if (scale < .75) ham.setShells(Math.max(14, [16, 26, 40][Q] - 10)); } } else slow = 0; } }
+  };
+  // compile every shader before the button appears, so the first step never stutters
+  world.starMesh.forEach((m) => { m.visible = true; }); renderer.compile(scene, camera); game.update(.016); draw(0); game.restore(); requestAnimationFrame(frame);
+  document.documentElement.classList.add('ready'); window.readyMs = performance.now(); const label = () => { go.textContent = S.done ? t('free') : S.night || S.step ? t('cont', S.night + 1) : t('start'); }; label(); go.disabled = false;
+  go.onclick = () => { scrollTo(0, 0); sound.start(); document.documentElement.classList.add('playing'); ui.playing = true; ui.fade(true); setTimeout(() => { game.beginNight(true); ui.fade(false); }, 650); canvas.focus({ preventScroll: true }); };
+  document.addEventListener('visibilitychange', () => { sound.suspend(document.hidden); last = performance.now(); if (document.hidden && ui.playing) { game.save(); input.clear(); } }); addEventListener('pagehide', () => game.save());
+  document.querySelectorAll('[data-play]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); go.click(); }));
+  if (params.has('dev')) Object.assign(window, { game, world, ham, post, ui, input, scene, camera, renderer, T, v3, clamp, draw, info: () => ({ W, H, Q, scale }) });
+}
+boot().catch((e) => { console.error(e); go.textContent = t('nogl'); });

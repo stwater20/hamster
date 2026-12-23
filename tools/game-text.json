@@ -1,0 +1,516 @@
+{
+ "FINDS": {
+  "coin": [
+   [
+    "十元硬幣",
+    "人找了它三天，後來改用手機付錢。"
+   ],
+   [
+    "A coin",
+    "The human looked for three days, then switched to paying by phone."
+   ],
+   [
+    "硬貨",
+    "人は三日さがして、そのあとスマホ決済にした。"
+   ]
+  ],
+  "usb": [
+   [
+    "來路不明的隨身碟",
+    "撿到的隨身碟不要插進電腦。{n}用牙齒檢查過了，裡面是塑膠。"
+   ],
+   [
+    "Mystery USB stick",
+    "Never plug in one you found. {n} checked with teeth: it’s plastic inside."
+   ],
+   [
+    "持ち主不明のUSB",
+    "拾ったUSBをPCに挿してはいけない。{n}が歯で調べたところ、中身はプラスチックだった。"
+   ]
+  ],
+  "cap": [
+   [
+    "瓶蓋",
+    "翻過來可以當浴缸，螞蟻專用。"
+   ],
+   [
+    "Bottle cap",
+    "Upside down, it’s a bathtub. For ants."
+   ],
+   [
+    "びんのふた",
+    "裏返すとお風呂になる。アリ用。"
+   ]
+  ],
+  "button": [
+   [
+    "襯衫鈕扣",
+    "口試那天要穿的襯衫，少的就是這一顆。"
+   ],
+   [
+    "Shirt button",
+    "The one missing from the shirt for the thesis defense."
+   ],
+   [
+    "シャツのボタン",
+    "口頭試問の日に着るシャツから取れた、その一個。"
+   ]
+  ],
+  "band": [
+   [
+    "便當橡皮筋",
+    "抽屜裡還有四十條，每一條都說會用到。"
+   ],
+   [
+    "Lunchbox rubber band",
+    "There are forty more in the drawer. All “might be useful”."
+   ],
+   [
+    "弁当の輪ゴム",
+    "引き出しにあと四十本ある。どれも「いつか使う」。"
+   ]
+  ],
+  "sticky": [
+   [
+    "便利貼",
+    "上面寫著「明天一定寫」。日期是上個月。"
+   ],
+   [
+    "Sticky note",
+    "It says “tomorrow, for sure”. Dated last month."
+   ],
+   [
+    "ふせん",
+    "「明日こそ書く」とある。日付は先月。"
+   ]
+  ],
+  "eraser": [
+   [
+    "橡皮擦",
+    "四個角都還在。它的主人只打字。"
+   ],
+   [
+    "Eraser",
+    "All four corners intact. Its owner only types."
+   ],
+   [
+    "消しゴム",
+    "角が四つとも残っている。持ち主はキーボード派。"
+   ]
+  ],
+  "pearl": [
+   [
+    "一顆珍珠",
+    "從吸管逃出來的。外面乾了，裡面還很 Q。"
+   ],
+   [
+    "One tapioca pearl",
+    "It escaped the straw. Dry outside, still bouncy inside."
+   ],
+   [
+    "タピオカひと粒",
+    "ストローから逃げたやつ。外は乾いて、中はまだもちもち。"
+   ]
+  ],
+  "clip": [
+   [
+    "長尾夾",
+    "夾過第一章，也夾過洋芋片。"
+   ],
+   [
+    "Binder clip",
+    "Has held Chapter One, and a bag of chips."
+   ],
+   [
+    "ダブルクリップ",
+    "第一章も、ポテチの袋もはさんだことがある。"
+   ]
+  ],
+  "earbud": [
+   [
+    "左邊的耳機",
+    "右邊那支在洗衣機裡。"
+   ],
+   [
+    "Left earbud",
+    "The right one is in the washing machine."
+   ],
+   [
+    "左のイヤホン",
+    "右は洗濯機の中。"
+   ]
+  ],
+  "marble": [
+   [
+    "彈珠",
+    "裡面有一片海，搖不起來。"
+   ],
+   [
+    "Marble",
+    "There’s a sea inside, but it won’t make waves."
+   ],
+   [
+    "ビー玉",
+    "中に海がある。ゆらしても波は立たない。"
+   ]
+  ],
+  "receipt": [
+   [
+    "對過的發票",
+    "差一個號碼。人還是留著。"
+   ],
+   [
+    "A checked lottery receipt",
+    "One digit off. The human kept it anyway."
+   ],
+   [
+    "はずれたレシートくじ",
+    "番号ひとつ違い。それでも取ってある。"
+   ]
+  ]
+ },
+ "NOTES": {
+  "cheek": {
+   "u": "https://www.merckvetmanual.com/all-other-pets/hamsters/description-and-physical-characteristics-of-hamsters",
+   "s": "Merck Veterinary Manual",
+   "how": [
+    "塞滿頰囊",
+    "fill your cheeks",
+    "ほおをいっぱいにする"
+   ],
+   "t": [
+    "臉頰一路通到肩膀",
+    "Cheeks that reach the shoulders",
+    "ほお袋は肩まで届く"
+   ],
+   "d": [
+    "倉鼠的頰囊從嘴邊往後延伸到肩膀，用來把食物搬回窩裡。塞滿時看起來像腫了一塊，獸醫手冊還特別提醒別誤認成腫瘤。",
+    "Hamster cheek pouches run from the mouth back toward the shoulders and carry food to the nest. A full pouch can look like a swelling, and vet manuals warn against mistaking it for a tumour.",
+    "ほお袋は口もとから肩のあたりまで伸び、食べものを巣に運ぶのに使う。満杯だと腫れに見えるので、獣医の手引きにも腫瘍と間違えないようにと書かれている。"
+   ]
+  },
+  "hoard": {
+   "u": "https://en.wikipedia.org/wiki/Cheek_pouch",
+   "s": "Wikipedia: Cheek pouch",
+   "how": [
+    "在窩裡存糧",
+    "store food in the nest",
+    "巣に食べものをためる"
+   ],
+   "t": [
+    "地下糧倉",
+    "An underground pantry",
+    "地下の食料庫"
+   ],
+   "d": [
+    "野外的倉鼠會很快把食物裝進頰囊，運到地下的儲藏室。清籠子時如果把存糧全部丟掉，等於把牠的家當清空。",
+    "Wild hamsters gather food fast, then haul it to an underground chamber. Throwing out the whole stash at cleaning time empties the savings account.",
+    "野生のハムスターは食べものを素早くほおにつめ、地下の部屋へ運ぶ。掃除のときに全部捨てると、全財産をなくすのと同じこと。"
+   ]
+  },
+  "wheel9": {
+   "u": "https://en.wikipedia.org/wiki/Hamster_wheel",
+   "s": "Wikipedia: Hamster wheel (Sherwin 1998)",
+   "how": [
+    "在滾輪上跑 60 公尺",
+    "run 60 m on the wheel",
+    "回し車で60m走る"
+   ],
+   "t": [
+    "一個晚上，九公里",
+    "Nine kilometres a night",
+    "ひと晩に9キロ"
+   ],
+   "d": [
+    "有紀錄的倉鼠一晚在滾輪上可以跑到九公里。這是「不算少見」的數字，不是每隻每晚都要達標。",
+    "Hamsters have been recorded running nine kilometres on a wheel in one night. It’s “not uncommon”, not a nightly target.",
+    "回し車でひと晩に9km走った記録がある。「めずらしくない」という話で、毎晩のノルマではない。"
+   ]
+  },
+  "wheelsize": {
+   "u": "https://refinementdatabase.org/publications/running-wheel-choice-by-syrian-hamsters",
+   "s": "Reebs & St-Onge 2005",
+   "how": [
+    "跑滾輪跑到最快",
+    "reach top speed on the wheel",
+    "回し車で全速力を出す"
+   ],
+   "t": [
+    "輪子要夠大",
+    "Bigger wheels, please",
+    "回し車は大きいほうがいい"
+   ],
+   "d": [
+    "讓黃金鼠自己選，牠們明顯偏好直徑 35 公分的滾輪，勝過 23 公分。英國 PDSA 建議侏儒倉鼠至少 20 公分、黃金鼠至少 30 公分，而且跑面要是實心的。",
+    "Given a choice, Syrian hamsters clearly preferred a 35 cm wheel to a 23 cm one. PDSA advises at least 20 cm for dwarfs and 30 cm for Syrians, with a solid running surface.",
+    "選ばせると、ゴールデンハムスターは直径23cmより35cmの回し車をはっきり好んだ。PDSAの推奨はドワーフ20cm以上、ゴールデン30cm以上で、走る面がふさがったもの。"
+   ]
+  },
+  "dig": {
+   "u": "https://refinementdatabase.org/publications/the-influence-of-bedding-depth-on-behaviour-in-golden-hamsters-mesocricetus-auratus",
+   "s": "Hauzenberger et al. 2006",
+   "how": [
+    "挖紙棉",
+    "dig in the bedding",
+    "床材を掘る"
+   ],
+   "t": [
+    "挖得夠深，就不咬籠子",
+    "Deep bedding, no bar-chewing",
+    "深く掘れれば、かじらない"
+   ],
+   "d": [
+    "研究比較了 10、40、80 公分深的墊材。墊得最淺的那組最常咬籠子，80 公分那組完全沒有出現咬籠行為。",
+    "A study compared bedding 10, 40 and 80 cm deep. The shallowest group gnawed the wire most; in the 80 cm group it was never seen.",
+    "床材の深さ10・40・80cmを比べた研究では、いちばん浅い組が最も金網をかじり、80cmの組では一度も見られなかった。"
+   ]
+  },
+  "depth": {
+   "u": "https://www.pdsa.org.uk/pet-help-and-advice/looking-after-your-pet/small-pets/the-ideal-home-for-your-hamster",
+   "s": "PDSA",
+   "how": [
+    "挖到碰底",
+    "dig all the way down",
+    "底まで掘る"
+   ],
+   "t": [
+    "至少鋪 25 公分",
+    "At least 25 cm deep",
+    "25cm以上しく"
+   ],
+   "d": [
+    "PDSA 建議墊材至少鋪 25 公分，讓倉鼠能挖地道。遊戲裡的籠子，最深的那一側就是照這個深度鋪的。",
+    "PDSA recommends at least 25 cm of bedding so hamsters can burrow. The deep side of the enclosure in this game is filled to that depth.",
+    "PDSAは巣穴を掘れるよう、床材を25cm以上しくことをすすめている。このゲームのケージも、深い側はその深さで作った。"
+   ]
+  },
+  "cage": {
+   "u": "https://www.pdsa.org.uk/pet-help-and-advice/looking-after-your-pet/small-pets/the-ideal-home-for-your-hamster",
+   "s": "PDSA",
+   "how": [
+    "第一次走出籠子",
+    "leave the enclosure",
+    "はじめてケージの外に出る"
+   ],
+   "t": [
+    "家要有多大",
+    "How big is a home?",
+    "家の広さ"
+   ],
+   "d": [
+    "PDSA 建議的最小底面積是 100 × 50 公分，而且越大越好，單層比多層好。遊戲裡這個是 122 × 66。",
+    "PDSA’s minimum floor area is 100 × 50 cm. Bigger is better, and one level beats several. The one in this game is 122 × 66.",
+    "PDSAが示す最低の床面積は100×50cm。広いほどよく、多層より平屋がよい。ゲームのケージは122×66cm。"
+   ]
+  },
+  "sand": {
+   "u": "https://woodgreen.org.uk/pet-advice/hamster/caring-for-hamsters/",
+   "s": "Wood Green",
+   "how": [
+    "在沙盆打滾",
+    "roll in the sand bath",
+    "砂場でころがる"
+   ],
+   "t": [
+    "用沙子洗澡",
+    "Bathing in sand",
+    "砂のお風呂"
+   ],
+   "d": [
+    "給倉鼠一盆專用的沙子，牠會自己打滾清潔。動物福利團體 Wood Green 建議用玻璃烤盤來裝。",
+    "Offer a dish of hamster-safe sand and they’ll clean themselves. The charity Wood Green suggests a glass oven dish to hold it.",
+    "専用の砂を入れておけば、自分でころがってきれいにする。動物福祉団体Wood Greenは、耐熱ガラスの皿を使う方法をすすめている。"
+   ]
+  },
+  "eyes": {
+   "u": "https://en.wikipedia.org/wiki/Hamster",
+   "s": "Wikipedia: Hamster",
+   "how": [
+    "從高處掉下來",
+    "fall from somewhere high",
+    "高いところから落ちる"
+   ],
+   "t": [
+    "牠看不出有多高",
+    "No head for heights",
+    "高さがわからない"
+   ],
+   "d": [
+    "倉鼠有近視，也不太會判斷距離，但很會察覺移動的東西。遊戲裡從書桌跳下來沒事，現實中請不要讓牠待在沒有圍邊的高處。",
+    "Hamsters are nearsighted and poor at judging distance, though good at spotting movement. Jumping off the desk is fine in this game. Please never leave a real one on an open ledge.",
+    "ハムスターは近視で距離感も弱いが、動くものにはよく気づく。ゲームでは机から飛んでも平気でも、本物を囲いのない高い場所に置かないで。"
+   ]
+  },
+  "sound": {
+   "u": "https://www.rspca.org.uk/adviceandwelfare/pets/rodents/hamsters/environment",
+   "s": "RSPCA",
+   "how": [
+    "啟動掃地機器人",
+    "start the robot vacuum",
+    "ロボット掃除機を動かす"
+   ],
+   "t": [
+    "我們聽不到的吵",
+    "Noise we can’t hear",
+    "人には聞こえない騒音"
+   ],
+   "d": [
+    "倉鼠對高頻的聲音很敏感。RSPCA 建議籠子不要放在電視、電腦螢幕、吸塵器和流水聲旁邊。",
+    "Hamsters are sensitive to high-frequency sound. RSPCA advises keeping them away from TVs, computer screens, vacuum cleaners and running water.",
+    "ハムスターは高い周波数の音に敏感。RSPCAは、テレビ・PC画面・掃除機・流水のそばに置かないようすすめている。"
+   ]
+  },
+  "scent": {
+   "u": "https://www.merckvetmanual.com/all-other-pets/hamsters/description-and-physical-characteristics-of-hamsters",
+   "s": "Merck Veterinary Manual",
+   "how": [
+    "在外面走 100 公尺",
+    "walk 100 m outside",
+    "外を100m歩く"
+   ],
+   "t": [
+    "身上自帶路標",
+    "Built-in signposts",
+    "体に道しるべ"
+   ],
+   "d": [
+    "倉鼠身體兩側有氣味腺，看起來像深色的小斑點，公鼠比較明顯。牠會用氣味標記自己的地盤。",
+    "Hamsters have scent glands on their flanks, visible as dark spots and clearer in males. They use them to mark territory.",
+    "体の両わきに臭腺があり、黒っぽい点に見える。オスのほうが目立つ。においで縄張りに印をつける。"
+   ]
+  },
+  "teeth": {
+   "u": "https://www.pdsa.org.uk/pet-help-and-advice/looking-after-your-pet/small-pets/the-ideal-home-for-your-hamster",
+   "s": "PDSA",
+   "how": [
+    "吃 5 粒食物",
+    "eat five snacks",
+    "5粒食べる"
+   ],
+   "t": [
+    "一輩子都在長的牙",
+    "Teeth that never stop",
+    "一生のびる歯"
+   ],
+   "d": [
+    "倉鼠的門牙會一直長，要靠啃東西磨短。如果牠突然不吃、流口水或變瘦，可能是牙齒太長，要帶去看獸醫。",
+    "A hamster’s incisors grow for life and are worn down by gnawing. Drooling, weight loss or not eating can mean overgrown teeth: see a vet.",
+    "前歯は一生のび続け、かじって短くする。急に食べない、よだれが出る、やせるときは伸びすぎかもしれない。獣医へ。"
+   ]
+  },
+  "alone": {
+   "u": "https://www.pdsa.org.uk/pet-help-and-advice/looking-after-your-pet/small-pets/the-ideal-home-for-your-hamster",
+   "s": "PDSA",
+   "how": [
+    "把小玉米帶回家",
+    "bring Corny home",
+    "コーンちゃんを連れ帰る"
+   ],
+   "t": [
+    "一隻住剛剛好",
+    "One is the right number",
+    "ひとりがちょうどいい"
+   ],
+   "d": [
+    "大部分倉鼠習慣獨居，不需要同伴，合籠可能會打架。小玉米是布偶，所以沒關係。",
+    "Most hamsters are solitary and don’t need company; sharing can end in fights. Corny is a plush, so it’s fine.",
+    "ほとんどのハムスターは単独で暮らし、仲間はいらない。同居はけんかのもと。コーンちゃんはぬいぐるみなので大丈夫。"
+   ]
+  },
+  "sleep": {
+   "u": "https://www.rspca.org.uk/adviceandwelfare/pets/rodents/hamsters/environment",
+   "s": "RSPCA",
+   "how": [
+    "睡一覺",
+    "go to sleep",
+    "ひと眠りする"
+   ],
+   "t": [
+    "白天請勿打擾",
+    "Do not disturb by day",
+    "昼間はそっとして"
+   ],
+   "d": [
+    "倉鼠白天大多在睡，中途被吵醒會有壓力。打掃和互動都等牠晚上自己醒來再開始。",
+    "Hamsters sleep through most of the day, and being disturbed is stressful. Save cleaning and play for when they’re up.",
+    "昼間はほとんど寝ていて、起こされるとストレスになる。掃除も遊ぶのも、夜に自分で起きてきてから。"
+   ]
+  },
+  "groom": {
+   "u": "https://www.pdsa.org.uk/pet-help-and-advice/looking-after-your-pet/small-pets/the-ideal-home-for-your-hamster",
+   "s": "PDSA",
+   "how": [
+    "洗把臉",
+    "wash your face",
+    "顔を洗う"
+   ],
+   "t": [
+    "屁屁濕濕，馬上就醫",
+    "Wet tail is an emergency",
+    "おしりがぬれていたら緊急"
+   ],
+   "d": [
+    "拉肚子、尾巴周圍濕髒、沒精神、不吃東西，可能是「濕尾症」。它惡化得很快，發現當天就要聯絡獸醫。",
+    "Diarrhoea, a wet dirty tail, low energy and no appetite can be “wet tail”. It gets worse fast. Contact a vet immediately.",
+    "下痢、尾のまわりのぬれや汚れ、元気や食欲がない。「ウェットテイル」かもしれない。悪化が早いので、すぐ獣医に連絡を。"
+   ]
+  },
+  "nest": {
+   "u": "https://www.pdsa.org.uk/pet-help-and-advice/looking-after-your-pet/small-pets/the-ideal-home-for-your-hamster",
+   "s": "PDSA",
+   "how": [
+    "出門後再走回窩裡",
+    "leave the nest and come back",
+    "巣を出て、また戻る"
+   ],
+   "t": [
+    "棉花不能當棉被",
+    "Cotton wool is not a blanket",
+    "綿はふとんにならない"
+   ],
+   "d": [
+    "市售的蓬鬆棉絮看起來很暖，但可能塞住腸胃，或纏住腳。撕碎的無香面紙或紙棉比較安全。",
+    "Fluffy cotton-type bedding looks cosy but can block the gut or wrap around a leg. Shredded unscented tissue or paper bedding is safer.",
+    "ふわふわの綿は暖かそうでも、腸につまったり足にからんだりする。無香料の紙をちぎったものや紙の床材のほうが安全。"
+   ]
+  },
+  "temp": {
+   "u": "https://www.pdsa.org.uk/pet-help-and-advice/looking-after-your-pet/small-pets/the-ideal-home-for-your-hamster",
+   "s": "PDSA",
+   "how": [
+    "站在月光裡發呆",
+    "sit still in the moonlight",
+    "月明かりの中でじっとする"
+   ],
+   "t": [
+    "18 到 21 度",
+    "18 to 21 °C",
+    "18〜21℃"
+   ],
+   "d": [
+    "PDSA 建議室溫維持在 18 到 21 度，避開直射陽光和風口。牠變得冰冷、幾乎不動時，可能是進入休眠。先確認室溫沒有低於 20 度，再聯絡獸醫。",
+    "PDSA suggests a steady 18–21 °C, away from sun and draughts. A cold, very still hamster may be in torpor: check the room isn’t below 20 °C and call a vet.",
+    "PDSAの推奨は18〜21℃。直射日光とすきま風を避ける。冷たくほとんど動かないときは休眠かもしれない。室温が20℃を下回っていないか確かめ、獣医に連絡を。"
+   ]
+  },
+  "life": {
+   "u": "https://www.merckvetmanual.com/all-other-pets/hamsters/description-and-physical-characteristics-of-hamsters",
+   "s": "Merck Veterinary Manual",
+   "how": [
+    "把七顆星星還給天花板",
+    "return all seven stars",
+    "七つの星を返す"
+   ],
+   "t": [
+    "兩三年，很認真的兩三年",
+    "Two or three years, lived fully",
+    "二、三年を、せいいっぱい"
+   ],
+   "d": [
+    "倉鼠的壽命大約是一年半到三年，老公公鼠可以活得更久一點。對牠來說，每一個晚上都是很長的一段日子。",
+    "Hamsters generally live eighteen months to three years; Roborovskis a little longer. For them, one night is a good stretch of life.",
+    "寿命はおよそ1年半から3年。ロボロフスキーはもう少し長い。ハムスターにとって、ひと晩はとても長い時間。"
+   ]
+  }
+ }
+}
