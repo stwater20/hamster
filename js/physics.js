@@ -2,12 +2,14 @@
 import { clamp } from './gfx.js';
 
 export class Phys {
-  constructor() { this.solids = []; this.fields = []; this.bounds = [-176, 176, -146, 146]; }
+  constructor() { this.solids = []; this.camOnly = []; this.fields = []; this.bounds = [-176, 176, -146, 146]; }
   /** y is the bottom. slope: optional (lx, lz) => top height above y. */
   box(x, y, z, w, h, d, o = {}) {
     const s = { t: 0, x, z, y0: y, y1: y + h, hx: w / 2, hz: d / 2, c: Math.cos(o.yaw || 0), s: Math.sin(o.yaw || 0), mat: o.mat || 'wood', cam: o.cam ?? true, on: true, ...o };
     s.rad = Math.hypot(w, d) / 2; this.solids.push(s); return s;
   }
+  /** Blocks the camera only. A ray that starts inside ignores it. */
+  camBox(...a) { this.camOnly.push(this.box(...a)); this.solids.pop(); }
   cyl(x, y, z, r, h, o = {}) { const s = { t: 1, x, z, y0: y, y1: y + h, r, rad: r, mat: o.mat || 'wood', cam: o.cam ?? true, on: true, ...o }; this.solids.push(s); return s; }
   field(x0, x1, z0, z1, fn, o = {}) { const f = { x0, x1, z0, z1, fn, bot: -99, deep: 1e9, mat: 'cloth', on: true, ...o }; this.fields.push(f); return f; }
   local(s, x, z) { const dx = x - s.x, dz = z - s.z; return [s.c * dx - s.s * dz, s.s * dx + s.c * dz]; }
@@ -70,7 +72,7 @@ export class Phys {
     if (dx > 1e-5) t1 = Math.min(t1, (b[1] - pad - ox) / dx); else if (dx < -1e-5) t1 = Math.min(t1, (b[0] + pad - ox) / dx);
     if (dz > 1e-5) t1 = Math.min(t1, (b[3] - pad - oz) / dz); else if (dz < -1e-5) t1 = Math.min(t1, (b[2] + pad - oz) / dz);
     if (dy < -1e-5) t1 = Math.min(t1, Math.max(0, (pad - oy) / dy));
-    for (const s of this.solids) {
+    for (const list of [this.solids, this.camOnly]) for (const s of list) {
       if (!s.on || !s.cam) continue;
       let lx, lz, ldx, ldz, hx, hz;
       if (s.t === 0) { [lx, lz] = this.local(s, ox, oz); ldx = s.c * dx - s.s * dz; ldz = s.s * dx + s.c * dz; hx = s.hx + pad; hz = s.hz + pad; }

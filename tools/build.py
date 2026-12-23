@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generates every HTML page, the sitemap and the manifest. Edit tools/text.py, then run: python3 tools/build.py"""
-import datetime, html, json, os, re, subprocess, sys
+import datetime, glob, hashlib, html, json, os, re, subprocess, sys
 sys.dont_write_bytecode = True
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -9,7 +9,10 @@ import text as X
 SITE = 'https://hamster.sectools.tw'
 LANGS = [('zh-Hant-TW', '', '繁中'), ('en', '/en', 'EN'), ('ja', '/ja', '日本語')]
 DAY = datetime.date.today().isoformat()
-V = subprocess.run(['git', '-C', ROOT, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip() or DAY
+_src = sorted(glob.glob(os.path.join(ROOT, 'js/*.js')) + glob.glob(os.path.join(ROOT, 'css/*.css')) + [os.path.join(ROOT, 'vendor/three.js')])
+V = hashlib.sha256(b''.join(open(f, 'rb').read() for f in _src)).hexdigest()[:8]  # changes with the code, so caches never mix versions
+MODS = ['/js/' + os.path.basename(f) for f in _src if '/js/' in f and not f.endswith('care.js')]
+IMPORTMAP = '<script type="importmap">' + json.dumps({'imports': {m: f'{m}?v={V}' for m in MODS}}, separators=(',', ':')) + '</script>\n'
 FONTS = ['https://fonts.googleapis.com/css2?family=Huninn&display=swap'] * 2 + ['https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500&amp;display=swap']
 STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.8 6 6.5.8-4.8 4.5 1.300 6.500L12 17.200l-5.800 3.200 1.300-6.500L2.700 9.400l6.500-.8z" stroke-linejoin="round"/></svg>'
 
@@ -101,8 +104,8 @@ def home(i):
 {foot(i)}'''
     data = ld({'@context': 'https://schema.org', '@type': 'VideoGame', 'name': X.NAME[i], 'alternateName': X.SUB[i], 'description': H['desc'][i], 'url': SITE + base, 'image': f'{SITE}/og.jpg', 'inLanguage': LANGS[i][0], 'gamePlatform': 'Web browser', 'applicationCategory': 'Game', 'operatingSystem': 'Any', 'genre': ['Adventure', 'Simulation'], 'playMode': 'SinglePlayer', 'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'TWD'}, 'author': {'@type': 'Organization', 'name': 'sectools.tw', 'url': 'https://sectools.tw'}})
     data += ld({'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q[i], 'acceptedAnswer': {'@type': 'Answer', 'text': plain(a[i])}} for q, a in H['faq']]})
-    extra = f'<link rel="stylesheet" href="/css/game.css?v={V}">\n<link rel="preload" as="script" href="/vendor/three.js"><link rel="modulepreload" href="/js/main.js">\n' + data
-    return shell(i, '', H['title'][i], H['desc'][i], body, extra, scripts='<script src="/vendor/three.js" defer></script>\n<script type="module" src="/js/main.js"></script>\n')
+    extra = f'<link rel="stylesheet" href="/css/game.css?v={V}">\n<link rel="preload" as="script" href="/vendor/three.js?v={V}">\n' + IMPORTMAP + f'<link rel="modulepreload" href="/js/main.js?v={V}">\n' + data
+    return shell(i, '', H['title'][i], H['desc'][i], body, extra, scripts=f'<script src="/vendor/three.js?v={V}" defer></script>\n<script type="module" src="/js/main.js?v={V}"></script>\n')
 
 CITE = {k: n + 1 for n, (k, _, _) in enumerate(X.SOURCES)}
 def cite(s): return re.sub(r'\[(PDSA|RSPCA|Wood Green|Merck|Hauzenberger|Reebs|Wikipedia)\]', lambda m: f'<sup><a href="#s{CITE[m[1]]}" title="{m[1]}">{CITE[m[1]]}</a></sup>', s)
