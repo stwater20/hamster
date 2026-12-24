@@ -15,7 +15,7 @@ const font = '"Huninn","PingFang TC","Noto Sans TC","Hiragino Sans",sans-serif';
 
 export class World {
   constructor(renderer, scene, quality, txt) {
-    this.r = renderer; this.scene = scene; this.q = quality; this.txt = txt; this.phys = new Phys(); this.batches = new Map(); this.anim = []; this.time = 0; this.seed = 1;
+    this.r = renderer; this.scene = scene; this.q = quality; this.txt = txt; this.phys = new Phys(); this.batches = new Map(); this.fade = []; this.day = 0; this.time = 0; this.seed = 1;
     this.textures(); this.lights(); this.shell(); this.cage(); this.bed(); this.desk(); this.floorThings(); this.robot(); this.stars(); this.flush();
   }
   textures() {
@@ -71,6 +71,7 @@ export class World {
     s.add(this.L.fill = new T.PointLight('#a8bcec', 900, 90, 2));
     s.add(this.L.screen = new T.PointLight('#8fc4ff', 2600, 130, 2)); this.L.screen.position.set(112, 90, -108);
     s.add(this.L.human = new T.PointLight('#ffc98a', 0, 420, 1.7)); this.L.human.position.set(166, 88, 40);
+    s.add(this.L.decor = new T.PointLight('#ffd7a0', 0, 260, 2));
   }
   followShadow(p) { const m = this.L.moon, q = 170 / m.shadow.mapSize.x; m.target.position.set(Math.round(p.x / q) * q, Math.round((p.y || 0) / q) * q, Math.round(p.z / q) * q); m.position.copy(m.target.position).addScaledVector(this.moonDir, 330); }
 
@@ -96,6 +97,13 @@ export class World {
       let x = -10; while (x < w) { const bw = 40 + R() * 90, bh = 120 + R() * 190; c.fillStyle = `rgb(${14 + R() * 10},${20 + R() * 10},${44 + R() * 14})`; c.fillRect(x, h - bh, bw, bh); for (let yy = h - bh + 12; yy < h; yy += 18) for (let xx = x + 7; xx < x + bw - 9; xx += 15) if (R() < .22) { c.fillStyle = R() < .7 ? '#ffcf86' : '#bfe0ff'; c.fillRect(xx, yy, 7, 9); } x += bw + 2; }
     });
     const o = this.mesh(new T.PlaneGeometry(330, 250), this.skyMat = new T.MeshBasicMaterial({ map: sky, color: new T.Color(1.35, 1.35, 1.35), fog: false }), 300, 140, -26); o.rotation.y = -Math.PI / 2; o.castShadow = o.receiveShadow = false;
+    const noon = canvasTex(1024, 768, (c, w, h) => {
+      const q = rng(8), g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#6fb0ea'); g.addColorStop(.7, '#cfe6f6'); g.addColorStop(1, '#fbeedd'); c.fillStyle = g; c.fillRect(0, 0, w, h); for (let i = 0; i < 9; i++) { const x = q() * w, y = 70 + q() * 260; for (let k = 0; k < 9; k++) { c.fillStyle = 'rgba(255,255,255,.34)'; c.beginPath(); c.arc(x + (k - 4) * 22, y + Math.sin(k * 2.1) * 9, 24 + q() * 20, 0, 7); c.fill(); } }
+      let x = -10; while (x < w) { const bw = 40 + q() * 90, bh = 120 + q() * 190, v = 150 + q() * 60; c.fillStyle = `rgb(${v},${v + 4},${v + 14})`; c.fillRect(x, h - bh, bw, bh); c.fillStyle = 'rgba(90,120,150,.4)'; for (let yy = h - bh + 12; yy < h; yy += 18) for (let xx = x + 7; xx < x + bw - 9; xx += 15) c.fillRect(xx, yy, 7, 9); x += bw + 2; }
+    });
+    this.noon = this.mesh(new T.PlaneGeometry(330, 250), new T.MeshBasicMaterial({ map: noon, color: new T.Color(1.7, 1.65, 1.6), fog: false, transparent: true, opacity: 0 }), 299, 140, -26); this.noon.rotation.y = -Math.PI / 2; this.noon.castShadow = this.noon.receiveShadow = false; this.noon.visible = false;
+    // the brightest star, kept for the very end
+    this.lone = this.mesh(new T.PlaneGeometry(46, 46), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uK: { value: 0 }, uT: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 vUv; uniform float uK, uT; void main(){ vec2 p = (vUv - .5) * 2.; float d = length(p), s = .93 + .07 * sin(uT * 2.); float c = .012 / (d * d + .003) * s, r = .010 / (abs(p.x) + .012) * smoothstep(1., 0., abs(p.y) * 1.25) * smoothstep(.12, 0., abs(p.x)) + .010 / (abs(p.y) + .012) * smoothstep(1., 0., abs(p.x) * 1.25) * smoothstep(.12, 0., abs(p.y)); gl_FragColor = vec4(vec3(1., .95, .80) * (c + r * .55) * smoothstep(1., .55, d) * uK, 1.); }' }), 296, 178, -48); this.lone.rotation.y = -Math.PI / 2; this.lone.castShadow = this.lone.receiveShadow = false; this.lone.visible = false; this.lone.renderOrder = 7;
     // ceiling with glow stars
     this.ceil = this.mesh(new T.PlaneGeometry(364, 304).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: '#5c5a5e', roughness: 1 }), 0, H, 0); this.ceil.castShadow = false;
     for (const [w, h, d, x, y, z] of [[364, 8, 2, 0, 0, -149], [364, 8, 2, 0, 0, 149], [2, 8, 304, -179, 0, 0], [2, 8, 304, 179, 0, 0]]) this.box(x, y, z, w, h, d, M.white, { solid: false, r: .3 });
@@ -251,9 +259,9 @@ export class World {
     // rug: layered tufts with a moon-phase pattern, parts under the hamster
     const n = [8, 12, 18][this.q], g = new T.InstancedBufferGeometry(), pl = new T.PlaneGeometry(150, 96, 60, 38).rotateX(-Math.PI / 2); g.setAttribute('position', pl.attributes.position); g.setAttribute('normal', pl.attributes.normal); g.setAttribute('uv', pl.attributes.uv); g.setIndex(pl.index); g.setAttribute('aS', new T.InstancedBufferAttribute(new Float32Array(n).map((_, i) => i / (n - 1)), 1)); g.instanceCount = n;
     const U = this.rugU = { tFur: { value: furTex() }, uHam: { value: v3(0, -99, 0) } }, m = new T.MeshStandardMaterial({ roughness: .97, transparent: true, envMapIntensity: .7 }); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aS; uniform vec3 uHam; varying float vS; varying vec2 vP;').replace('#include <begin_vertex>', `vec3 transformed = position; vS = aS; vP = position.xz; vec2 d = position.xz + vec2(-25., 0.) - uHam.xz; float k = exp(-dot(d, d) * .05) * smoothstep(6., 0., uHam.y); transformed.y += .1 + aS * 1.5 * (1. - k * .72); transformed.xz += d * k * aS * .16 + vec2(sin(position.x * .3) , cos(position.z * .26)) * .22 * aS;`);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tFur; varying float vS; varying vec2 vP;').replace('#include <color_fragment>', `vec4 t = texture2D(tFur, vP * .115); float a = vS < .01 ? 1. : smoothstep(vS - .1, vS + .16, t.r); if (a < .05) discard; diffuseColor.a = a; vec2 q = vP + (t.ba - .5).x * 1.6; vec2 e = vec2(75., 48.) - abs(q); float b = min(e.x, e.y); vec3 c = vec3(.055, .155, .165);
-        c = mix(c, vec3(.62, .54, .41), smoothstep(.5, 0., abs(b - 5.) - 1.1)); c = mix(c, vec3(.42, .19, .10), smoothstep(.4, 0., abs(b - 8.6) - .5)); for (int i = 0; i < 5; i++) { float x = (float(i) - 2.) * 25.; vec2 p = q - vec2(x, 0.); float ph = (float(i) - 2.) * 4.4; float d = length(p) - 8.; float cut = length(p - vec2(sign(ph) * (15. - abs(ph) * 1.0) , 0.)) - 9.; float mo = i == 2 ? d : max(d, -cut); c = mix(c, vec3(.70, .60, .43), smoothstep(.5, -.3, mo)); } diffuseColor.rgb = c * (.42 + .75 * vS) * (.8 + .4 * t.g);`); };
-    const rug = new T.Mesh(g, m); rug.position.set(-25, 0, 0); rug.receiveShadow = true; rug.frustumCulled = false; rug.renderOrder = 1; this.scene.add(rug); P.box(-25, 0, 0, 150, 1.3, 96, { mat: 'rug', cam: false });
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tFur; uniform vec3 uA, uB, uC, uD; varying float vS; varying vec2 vP;').replace('#include <color_fragment>', `vec4 t = texture2D(tFur, vP * .115); float a = vS < .01 ? 1. : smoothstep(vS - .1, vS + .16, t.r); if (a < .05) discard; diffuseColor.a = a; vec2 q = vP + (t.ba - .5).x * 1.6; vec2 e = vec2(75., 48.) - abs(q); float b = min(e.x, e.y); vec3 c = uA;
+        c = mix(c, uB, smoothstep(.5, 0., abs(b - 5.) - 1.1)); c = mix(c, uC, smoothstep(.4, 0., abs(b - 8.6) - .5)); for (int i = 0; i < 5; i++) { float x = (float(i) - 2.) * 25.; vec2 p = q - vec2(x, 0.); float ph = (float(i) - 2.) * 4.4; float d = length(p) - 8.; float cut = length(p - vec2(sign(ph) * (15. - abs(ph) * 1.0) , 0.)) - 9.; float mo = i == 2 ? d : max(d, -cut); c = mix(c, uD, smoothstep(.5, -.3, mo)); } diffuseColor.rgb = c * (.42 + .75 * vS) * (.8 + .4 * t.g);`); };
+    Object.assign(U, { uA: { value: lin('#0e2f31') }, uB: { value: lin('#9e8a69') }, uC: { value: lin('#6b301a') }, uD: { value: lin('#b39a6e') } }); const rug = new T.Mesh(g, m); rug.position.set(-25, 0, 0); rug.receiveShadow = true; rug.frustumCulled = false; rug.renderOrder = 1; this.scene.add(rug); P.box(-25, 0, 0, 150, 1.3, 96, { mat: 'rug', cam: false });
     this.slipper(70, 0, 32, .18, 1); this.slipper(96, 0, 40, -.5, -1);
     // parcel with a chewed doorway
     const bx = -118, bz = 104, bw = 44, bh = 27, bd = 34, th = .7; for (const [x, z, w, d] of [[-bw / 2, 0, th, bd], [0, -bd / 2, bw, th], [0, bd / 2, bw, th]]) this.box(bx + x, 0, bz + z, w, bh, d, M.card, { r: .2, uv: 40, foot: 'cardboard' }); this.box(bx + bw / 2, 0, bz - 12, th, bh, 10, M.card, { r: .2, foot: 'cardboard' }); this.box(bx + bw / 2, 0, bz + 12, th, bh, 10, M.card, { r: .2, foot: 'cardboard' }); this.box(bx + bw / 2, 12.5, bz, th, bh - 12.5, 14, M.card, { r: .2, solid: false }); P.box(bx, bh, bz, bw, .8, bd, { mat: 'cardboard' });
@@ -297,9 +305,14 @@ export class World {
     parts.push(tube([V(-2, 5), V(2, 5), V(0, 7.8), V(-2, 5)], 12)); this.ceilLine = new T.Mesh(merge(parts.map((g) => tint(g, '#fff'))), new T.MeshBasicMaterial({ color: new T.Color(.55, 1.15, .68), transparent: true, opacity: 0 })); this.scene.add(this.ceilLine);
   }
 
+  /** 0 is deep night, 1 is a bright afternoon. */
+  setDay(k) {
+    if (Math.abs(k - this.day) < .002) return; this.day = k; const L = this.L; L.moon.color.set('#cddcff').lerp(lin('#fff0d4'), k); L.moon.intensity = lerp(3.1, 6.4, k); L.hemi.color.set('#6f86c0').lerp(lin('#dfeaf6'), k); L.hemi.groundColor.set('#4a372d').lerp(lin('#b59a7c'), k); L.hemi.intensity = lerp(1.15, 2.7, k); L.lamp.intensity = lerp(5200, 700, k); L.screen.intensity = lerp(2600, 500, k);
+    this.noon.visible = k > .01; this.noon.material.opacity = k; this.beam.uniforms.uK.value = lerp(1, 1.7, k); this.cm.color.setRGB(.5, .95, .55).multiplyScalar(1 - k * .75); this.fairy.material.color.setRGB(5.2, 2.9, 1.15).multiplyScalar(lerp(1, .35, k));
+  }
   setDoor(open) { this.doorTarget = open ? 1 : 0; }
   update(dt, ham, clock) {
-    this.time += dt; const t = this.time; this.beam.uniforms.uT.value = this.dust.uniforms.uT.value = t; this.bedding.U.uHam.value.set(ham.x, ham.y, ham.z, 4.6); this.rugU.uHam.value.set(ham.x, ham.y - 1.3, ham.z); if (this.bedding.dirty) this.bedding.sync();
+    this.time += dt; const t = this.time; for (const m of this.fade) m.opacity = this.roofMat.opacity; if (this.lone.visible) this.lone.material.uniforms.uT.value = t; this.beam.uniforms.uT.value = this.dust.uniforms.uT.value = t; this.bedding.U.uHam.value.set(ham.x, ham.y, ham.z, 4.6); this.rugU.uHam.value.set(ham.x, ham.y - 1.3, ham.z); if (this.bedding.dirty) this.bedding.sync();
     this.doorOpen = lerp(this.doorOpen, this.doorTarget, 1 - Math.exp(-dt * 3)); this.door.position.y = 32 + this.doorOpen * 15.6; this.doorSolid.on = this.doorOpen < .6;
     this.wheelA += this.wheelV * dt; this.wheel.rotation.z = this.wheelA; const br = Math.sin(t * 1.25) * .5 + .5; this.duvet.scale.y = 1 + (br * .012 + this.humanUp * .05); this.duvet.position.y = -(this.duvet.scale.y - 1) * 41; this.hair.position.y = 53 + br * .4 + this.humanUp * 7;
     const a = clock / 720 * TAU; this.clockH.rotation.z = -a; this.clockM.rotation.z = -(clock % 60) / 60 * TAU; this.lampShade.material.emissiveIntensity = this.L.human.intensity / 26000 * 1.8; this.starMat.emissiveIntensity = 1.5 + Math.sin(t * 2.2) * .35;

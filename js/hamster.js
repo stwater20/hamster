@@ -157,10 +157,10 @@ let FURTEX; export const furTex = () => (FURTEX ??= furTexture());
 /* ───────── coats ───────── */
 // back, side, belly, stripe colours; p = [back edge, side edge, stripe width, cheek flash]; band = white saddle; ear
 export const COATS = {
-  tanji:  { back: '#8f8882', side: '#e4d8cb', belly: '#fbf3e8', stripe: '#2e2a2b', ear: '#6f6863', p: [5.6, 4.1, .52, 0], band: 0 },
+  tanji:  { back: '#e2b977', side: '#f6ddb0', belly: '#fffaf0', stripe: '#a67d4e', ear: '#cf9a70', p: [5, 2.3, .34, 0], band: 0 }, // a pudding hamster
   sable:  { back: '#6f5a45', side: '#a78a6a', belly: '#f6ead8', stripe: '#2b211b', ear: '#57483c', p: [4.6, 2.9, .42, .6], band: 0 },
   golden: { back: '#a56a30', side: '#cb9250', belly: '#fdf2e2', stripe: '#7b4313', ear: '#6e5a4e', p: [4.4, 2.5, 0, 1], band: 0 },
-  pudding:{ back: '#dd9f4c', side: '#eebf7c', belly: '#fff3dd', stripe: '#c07f35', ear: '#c99a72', p: [4.9, 2.9, .3, 0], band: 0 },
+  pudding:{ back: '#b9702f', side: '#dc9d55', belly: '#fff0d8', stripe: '#7d4517', ear: '#a8714c', p: [4.9, 2.9, .3, 0], band: 0 },
   pearl:  { back: '#e9e4dd', side: '#f5f1ea', belly: '#fffdf8', stripe: '#9b958f', ear: '#cbbfb6', p: [5.4, 3.7, .2, 0], band: 0 },
   panda:  { back: '#262227', side: '#2b272c', belly: '#ece5dc', stripe: '#1a171b', ear: '#2a2629', p: [3, 1.2, 0, 0], band: 1 },
   robo:   { back: '#a8794c', side: '#d3a878', belly: '#fff8ec', stripe: '#8a5f39', ear: '#9b7c62', p: [4.6, 3.2, 0, 0], band: 0, brow: 1 },
@@ -379,6 +379,11 @@ export class Hamster {
     this.U.uPat.value.set(...c.p); this.U.uPat2.value.set(c.band, c.brow || 0, c.star || 0);
     this.lidMat.color.set(c.p[1] > 4 ? c.side : c.back).lerp(lin(c.side), .5).multiplyScalar(.5); this.earOut.color.set(c.ear); this.earOut.sheenColor.set(c.side);
     this.skinMat.color.set(id === 'night' ? '#b98bb6' : '#e59b94');
+  }
+  /** Tanji's coat over a lifetime: caramel when small, pudding when grown, white in old age. */
+  setAge(m) {
+    if (this.coat !== 'tanji') return; const K = [[1, '#cc9d64', '#eccd9c', '#fcf2e0', '#86623e'], [5, '#dcb06d', '#f4d8a8', '#fef7ea', '#9a7347'], [11, '#e2b977', '#f6ddb0', '#fffaf0', '#a67d4e'], [15, '#ecdabb', '#f9eed9', '#fffcf5', '#a68d6e'], [19, '#f0eae0', '#faf6ee', '#fffefa', '#99897a']];
+    let i = 0; while (i < K.length - 2 && m > K[i + 1][0]) i++; const [a, b] = [K[i], K[i + 1]], k = smooth(a[0], b[0], m); ['cBack', 'cSide', 'cBelly', 'cStripe'].forEach((n, j) => this.U[n].value.copy(lin(a[j + 1]).lerp(lin(b[j + 1]), k)));
   }
   /** CPU mirror of the vertex deformation, used to hang limbs and props on the body. */
   deform(p) {

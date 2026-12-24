@@ -29,7 +29,7 @@ export class Bedding {
       B.set([(r() - .5) * 1.7, (r() - .5) * 1.7, .42 + r() * .68, .3 + r() * .42], i * 4); C.set([(r() - .3) * 3.4, r(), r(), (r() - .5) * 2], i * 4);
     }
     G.setAttribute('iA', new T.InstancedBufferAttribute(A, 4)); G.setAttribute('iB', new T.InstancedBufferAttribute(B, 4)); G.setAttribute('iC', new T.InstancedBufferAttribute(C, 4)); G.instanceCount = count;
-    const U = this.U = { tH: { value: this.tex }, uBox: { value: new T.Vector4(x0, z0, this.w, this.d) }, uHam: { value: new T.Vector4(0, -99, 0, 4) } };
+    const U = this.U = { tH: { value: this.tex }, uBox: { value: new T.Vector4(x0, z0, this.w, this.d) }, uHam: { value: new T.Vector4(0, -99, 0, 4) }, uTint: { value: new T.Color('#fff') } };
     const m = new T.MeshStandardMaterial({ roughness: .92, side: T.DoubleSide, envMapIntensity: .8 });
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, U);
@@ -44,8 +44,8 @@ export class Bedding {
         vec3 cn = normalize(vec3(-sin(a), cos(a), -position.z * iC.w * .9)); mat3 R = ry(iA.w) * rx(iB.x * .75 + near * .5) * rz(iB.y * .75);
         vec3 objectNormal = R * cn; vec3 tp = R * cp + o; vTone = vec3(iC.y, iC.z, clamp(.55 + iA.y * .55 + cp.y * .3, .22, 1.));`)
         .replace('#include <begin_vertex>', 'vec3 transformed = tp;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTone;')
-        .replace('#include <color_fragment>', `vec3 pc = mix(vec3(.80, .74, .655), vec3(.62, .52, .40), step(.72, vTone.x)); pc = mix(pc, vec3(.90, .87, .82), step(vTone.x, .22)); diffuseColor.rgb = pc * (.82 + .3 * vTone.y) * vTone.z;`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTone; uniform vec3 uTint;')
+        .replace('#include <color_fragment>', `vec3 pc = mix(vec3(.80, .74, .655), vec3(.62, .52, .40), step(.72, vTone.x)); pc = mix(pc, vec3(.90, .87, .82), step(vTone.x, .22)); diffuseColor.rgb = pc * uTint * (.82 + .3 * vTone.y) * vTone.z;`);
     };
     this.flakes = new T.Mesh(G, m); this.flakes.frustumCulled = false; this.flakes.receiveShadow = true; scene.add(this.flakes);
     this.sync();

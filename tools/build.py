@@ -36,7 +36,7 @@ def pic(name, alt, sizes, cls='', lazy=True):
 def nav(i, page, light=False):
     base = LANGS[i][1]; home = base + '/'; tail = {'home': '', 'care': 'care/', 'guide': 'guide/'}[page]; N = X.NAV
     a = lambda href, key, cls='': f'<a{f" class={cls}" if cls else ""} href="{href}"' + (' aria-current="page"' if key == page else '') + f'>{N[key][i]}</a>'
-    first = a('#nights', 'nights', 'w') if page == 'home' else ''
+    first = a('#nights', 'nights', 'w') + a('#life', 'life', 'w') if page == 'home' else ''
     langs = ''.join(f'<a href="{p}/{tail}" lang="{c}" hreflang="{c}"' + (' aria-current="true"' if k == i else '') + f'>{n}</a>' for k, (c, p, n) in enumerate(LANGS))
     return f'<header class="top{" light" if light else ""}"><a class="brand" href="{home}"><img src="/icon.svg" width="38" height="38" alt="">{X.NAME[i]}</a><nav>{first}{a(home + "guide/", "guide", "w")}{a(home + "care/", "care", "w")}{a(("" if page == "home" else home) + "#tip", "tip", "w")}<span class="lang">{langs}</span></nav></header>'
 
@@ -82,6 +82,11 @@ def home(i):
         if k == 6: return f'<li class="n7">{STAR}<h3><small>{no}</small>{t[i]}</h3><p>{d[i]}</p><button class="again" data-play>{X.NAV["play"][i]}</button></li>'
         return f'<li class="n{k + 1}">{pic(f"night-{k + 1}", a[i], "(max-width:760px) 100vw, 66vw")}<div><h3><small>{no}</small>{t[i]}</h3><p>{d[i]}</p></div></li>'
     facts = ''.join(f'<li><h3>{t[i]}</h3><p>{d[i]} <a class="cite" href="{u}" rel="noopener">{s}</a></p></li>' for t, d, s, u in H['facts'])
+    ages = ''.join(f'<li><img src="/img/age-{k + 1}.webp" width="720" height="720" alt="{e(H["life_alt"][i][k])}" loading="lazy" decoding="async"><span>{H["life_age"][i][k]}</span></li>' for k in range(5))
+    steps = ''.join(f'<div><dt>{t[i]}</dt><dd>{d[i]}</dd></div>' for t, d in H['life'])
+    ids = dict(re.findall(r"(song|run|film): '([\w-]{11})'", open(os.path.join(ROOT, 'js', 'icons.js'), encoding='utf8').read())); assert len(ids) == 3
+    play = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>'
+    songs = ''.join(f'<button class="mv{" wide" if k == "film" else ""}" type="button" data-yt="{ids[k]}"><img src="https://i.ytimg.com/vi/{ids[k]}/{"maxresdefault" if k == "film" else "hqdefault"}.jpg" alt="" loading="lazy" referrerpolicy="no-referrer"><span>{play}{n[i]}</span></button>' for k, n in H['song'])
     more = ''.join(f'<div><dt>{t[i]}</dt><dd>{d[i]}</dd></div>' for t, d in H['more'])
     cell = lambda v: v if isinstance(v, str) else v[i]
     rows = ''.join(f'<tr><th scope="row">{r[0][i]}</th>' + ''.join(f'<td data-h="{H["ctl_head"][i][k + 1]}">{f"<kbd>{cell(v)}</kbd>" if isinstance(v, str) else cell(v)}</td>' for k, v in enumerate(r[1:])) + '</tr>' for r in H['ctl'])
@@ -89,17 +94,21 @@ def home(i):
     faq = ''.join(f'<details><summary>{q[i]}</summary><p>{a[i]}</p></details>' for q, a in H['faq'])
     body = f'''{nav(i, 'home')}
 <main>
-<section id="hero"><picture class="poster"><source media="(max-aspect-ratio:21/20)" srcset="/img/hero-m{P}.webp"><img src="/img/hero{P}.webp" alt="" fetchpriority="high"></picture><canvas id="scene" tabindex="-1" aria-label="{e(X.NAME[i])}"></canvas><div class="intro"><h1>{X.NAME[i]}<small>{X.SUB[i]}</small></h1><p>{H['lead'][i]}</p><button id="start" disabled>{H['load'][i]}</button></div><a class="down" href="#story">{H['down'][i]}</a></section>
+<section id="hero"><picture class="poster"><source media="(max-aspect-ratio:21/20)" srcset="/img/hero-m{P}.webp"><img src="/img/hero{P}.webp" alt="" fetchpriority="high"></picture><canvas id="scene" tabindex="-1" aria-label="{e(X.NAME[i])}"></canvas><div class="intro"><h1>{X.NAME[i]}<small>{X.SUB[i]}</small></h1><p>{H['lead'][i]}</p><div class="go"><button id="start" disabled>{H['load'][i]}</button><button id="raise" disabled>{H['raise_btn'][i]}</button><button id="film" disabled>{H['film_btn'][i]}</button></div></div><a class="down" href="#story">{H['down'][i]}</a></section>
 <section class="story" id="story"><h2>{H['story_h'][i]}</h2><div>{''.join(f'<p>{p}</p>' for p in H['story'][i])}</div><div class="seven" aria-hidden="true">{STAR * 7}</div></section>
 <section class="week" id="nights"><header><h2>{H['nights_h'][i]}</h2><p>{H['nights_p'][i]}</p></header><ol>{''.join(night(k) for k in range(7))}</ol></section>
+<section class="reel"><div class="wide"><img src="/img/film-800.webp" srcset="/img/film-800.webp 800w, /img/film.webp 1600w" sizes="100vw" width="1600" height="680" alt="{e(H['film_alt'][i])}" loading="lazy" decoding="async"></div><div class="cap2"><h2>{H['film_h'][i]}</h2><p>{H['film_p'][i]}</p><button class="again ghost" data-play="film">{H['film_btn'][i]}</button></div></section>
 <div class="dawn"><p>{H['dawn'][i]}</p></div>
 <div class="day">
+<section class="life" id="life"><header><h2>{H['life_h'][i]}</h2><p>{H['life_p'][i]}</p></header><ol class="ages">{ages}</ol><dl>{steps}</dl><p class="go2"><button class="again" data-play="life">{H['life_cta'][i]}</button></p></section>
+<section class="room"><header><h2>{H['room_h'][i]}</h2><p>{H['room_p'][i]}</p></header><div class="cmp"><img src="/img/room-b-800.webp" srcset="/img/room-b-800.webp 800w, /img/room-b.webp 1600w" sizes="(max-width:760px) 100vw, 90vw" width="1600" height="1000" alt="{e(H['room_b'][i])}" loading="lazy" decoding="async"><img class="a" src="/img/room-a-800.webp" srcset="/img/room-a-800.webp 800w, /img/room-a.webp 1600w" sizes="(max-width:760px) 100vw, 90vw" width="1600" height="1000" alt="{e(H['room_a'][i])}" loading="lazy" decoding="async"><input type="range" min="0" max="100" value="50" aria-label="{e(H['room_l'][i])}" oninput="this.parentNode.style.setProperty('--x',this.value+'%')"><i aria-hidden="true"></i></div></section>
 <section class="real"><header><h2>{H['real_h'][i]}</h2><p>{H['real_p'][i]}</p></header>{pic('stand', '', '(max-width:900px) 100vw, 46vw', 'tall')}<ul>{facts}</ul><p class="go2"><a class="btn2" href="{base}care/">{H['care_cta'][i]}</a><span>{H['care_sub'][i]}</span></p></section>
 <section class="extra"><h2>{H['more_h'][i]}</h2><dl>{more}</dl></section>
 <section class="ctl"><h2>{H['ctl_h'][i]}</h2><p>{H['ctl_p'][i]}</p><table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></section>
 <section class="faq"><h2>{H['faq_h'][i]}</h2><div>{faq}</div></section>
 {tip(i)}
 </div>
+<section class="song" id="song"><div><h2>{H['song_h'][i]}</h2><p>{H['song_p'][i]}</p><p><a href="{X.TUBE}" target="_blank" rel="noopener">{H['song_more'][i]}</a></p></div>{songs}</section>
 </main>
 {foot(i)}'''
     data = ld({'@context': 'https://schema.org', '@type': 'VideoGame', 'name': X.NAME[i], 'alternateName': X.SUB[i], 'description': H['desc'][i], 'url': SITE + base, 'image': f'{SITE}/og.jpg', 'inLanguage': LANGS[i][0], 'gamePlatform': 'Web browser', 'applicationCategory': 'Game', 'operatingSystem': 'Any', 'genre': ['Adventure', 'Simulation'], 'playMode': 'SinglePlayer', 'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'TWD'}, 'author': {'@type': 'Organization', 'name': 'sectools.tw', 'url': 'https://sectools.tw'}})
@@ -146,6 +155,8 @@ def guide(i):
 <header class="lede"><h1>{G['h1'][i]}</h1><p>{G['lead'][i]}</p></header>
 <section class="plainsec steps"><h2>{G['nights_h'][i]}</h2>{nights}</section>
 <section class="plainsec"><h2>{G['quiet_h'][i]}</h2><ul>{''.join(f'<li>{x}</li>' for x in G['quiet'][i])}</ul></section>
+<section class="plainsec"><h2>{G['auto_h'][i]}</h2><ul>{''.join(f'<li>{x}</li>' for x in G['auto'][i])}</ul></section>
+<section class="plainsec"><h2>{G['life_h'][i]}</h2><ul>{''.join(f'<li>{x}</li>' for x in G['life'][i])}</ul></section>
 <section class="plainsec"><h2>{G['finds_h'][i]}</h2><p>{G['finds_p'][i]}</p><table class="where"><tbody>{finds}</tbody></table></section>
 <section class="plainsec"><h2>{G['notes_h'][i]}</h2><table><thead><tr>{''.join(f'<th scope="col">{h}</th>' for h in G['notes_head'][i])}</tr></thead><tbody>{notes}</tbody></table><p><a class="btn2" href="{LANGS[i][1]}/">{X.NAV['play'][i]}</a></p></section>
 {tip(i)}

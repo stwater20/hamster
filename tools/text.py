@@ -12,12 +12,14 @@ KOFI = 'https://ko-fi.com/stwater20'
 SUPPORT = 'https://sectools.tw/support'
 LINE = 'https://line.me/S/sticker/38903056'
 TANJI = 'https://sectools.tw/archives/2881'
+TUBE = 'https://www.youtube.com/@hamster-tanji'
 
 NAME = ('關燈以後', 'After Lights Out', '消灯のあと')
 SUB = ('碳吉的七個夜晚', 'Seven nights with Tanji', '炭吉の七つの夜')
 
 NAV = {
     'nights': ('七個晚上', 'The nights', '七つの夜'),
+    'life': ('飼養模式', 'Raise one', '飼育モード'),
     'guide': ('攻略', 'Walkthrough', '攻略'),
     'care': ('倉鼠照顧指南', 'Hamster care', '飼い方ガイド'),
     'tip': ('小額贊助', 'Support', '応援'),
@@ -26,10 +28,11 @@ NAV = {
 
 HOME = {
     'title': ('關燈以後：碳吉的七個夜晚｜免費 3D 倉鼠網頁遊戲', 'After Lights Out: a free 3D hamster game in your browser', '消灯のあと：炭吉の七つの夜｜無料3Dハムスターゲーム'),
-    'desc': ('人一睡著，倉鼠就上班。塞頰囊、跑滾輪、騎掃地機器人，用七個晚上把掉下來的星星還給天花板。免費 3D 網頁遊戲，免下載、免註冊，電腦和手機都能玩。',
-             'When the human falls asleep, the hamster clocks in. Stuff your cheeks, run the wheel, ride a robot vacuum and return seven fallen stars to the ceiling. Free, no download, no sign-up, on desktop and phone.',
-             '人が眠ると、ハムスターの仕事が始まる。ほおにつめて、回し車で走って、ロボット掃除機に乗って、落ちた七つの星を天井に返そう。ダウンロードも登録もいらない無料3Dブラウザゲーム。'),
+    'desc': ('布丁鼠碳吉的 3D 網頁遊戲。用七個晚上把掉下來的星星還給天花板，或接一隻倉鼠回家，上班、佈置房間、看醫生，陪牠過完一生。免費、免下載、免註冊，電腦和手機都能玩。',
+             'A 3D browser game about Tanji, a pudding hamster. Return seven fallen stars in seven nights, or bring a hamster home and share its whole life: work, decorating, vet visits and all. Free, no download, no sign-up, on desktop and phone.',
+             'プディングハムスターの炭吉が主役の3Dブラウザゲーム。七つの夜で落ちた星を天井に返すもよし、一匹おうちに迎えて、仕事、部屋づくり、病院、その一生をいっしょに過ごすもよし。無料、ダウンロードも登録も不要。'),
     'lead': ('人一睡著，倉鼠就上班。今晚天花板掉下來一顆星星，你要去把它找回來。', 'When the human falls asleep, the hamster clocks in. Tonight a star fell off the ceiling. Go and find it.', '人が眠ると、ハムスターの仕事が始まる。今夜、天井から星がひとつ落ちた。さがしに行こう。'),
+    'raise_btn': ('飼養模式', 'Raise a hamster', '飼育モード'), 'film_btn': ('電影模式', 'Movie mode', '映画モード'),
     'load': ('正在鋪紙棉…', 'Fluffing the bedding…', '床材をふわふわにしています…'),
     'down': ('往下看故事 ↓', 'Read the story ↓', '物語を読む ↓'),
     'story_h': ('天花板上本來有七顆星星', 'The ceiling used to have seven stars', '天井には、七つの星があった'),
@@ -55,6 +58,31 @@ HOME = {
         (('圓圓的怪獸', 'The round monster', 'まるい怪獣'), ('牆邊那台掃地機器人，白天吃掉了一顆星星。跳上去踩開關，站穩，讓牠載你繞房間一圈。', 'The robot vacuum by the wall ate a star today. Hop on, press the button, hold tight for one lap of the room.', '壁ぎわのロボット掃除機が、昼間に星をひとつ食べた。飛び乗ってスイッチを踏み、部屋を一周。'), ('碳吉趴在掃地機器人上繞房間', 'Tanji riding a robot vacuum across the room', 'ロボット掃除機に乗って部屋をまわる炭吉')),
         (('還給天花板', 'Back to the ceiling', '天井に返す'), ('這一晚不放截圖。', 'No screenshot for this one.', 'この夜のスクリーンショットはありません。'), ('', '', '')),
     ],
+    'film_h': ('關燈，看電影', 'Lights off, movie on', '明かりを消して、映画を'),
+    'film_p': ('不想動手的話，按一下，碳吉會自己把七個晚上演完。有運鏡，有字幕，也有配樂，放在旁邊陪你寫東西剛剛好。', 'Hands full? Press once and Tanji plays all seven nights alone, with camera moves, captions and music. Good company while you write.', '手を動かしたくない夜は、ボタンひとつで。炭吉がひとりで七つの夜を演じてくれる。カメラワークも字幕も音楽もつき、作業のおともにちょうどいい。'),
+    'film_alt': ('電影模式的寬銀幕畫面：碳吉在滾輪裡奔跑', 'Widescreen movie mode: Tanji running in the wheel', '映画モードのワイド画面：回し車で走る炭吉'),
+    'life_h': ('從第一天，到最後一天', 'From the first day to the last', '最初の日から、最後の日まで'),
+    'life_p': ('飼養模式換你當那個人。接一隻倉鼠回家，出門上班，下班買飼料。牠會長大，也會變老。一輩子大約半小時，可以加快，也可以分好幾天慢慢養。', 'In raising mode, you are the human. Bring a hamster home, go to work, buy food on the way back. It grows up, and it grows old. A lifetime takes about half an hour. Speed it up, or spread it over days.', '飼育モードでは、あなたが飼い主。一匹おうちに迎えて、仕事に行き、帰りにごはんを買う。大きくなって、年もとる。一生はおよそ30分。早送りも、何日かに分けるのもいい。'),
+    'life_alt': (['剛到家的碳吉，小小一隻', '少年碳吉', '長大的碳吉，焦糖布丁色', '毛色開始變淡的碳吉', '全身變白的老碳吉'], ['Tanji on arrival, tiny', 'Young Tanji', 'Tanji full grown, caramel pudding coloured', 'Tanji with a coat getting paler', 'Old Tanji, white all over'], ['おうちに来たばかりの小さな炭吉', '少年の炭吉', '大きくなったカラメルプリン色の炭吉', '毛が淡くなりはじめた炭吉', 'すっかり白くなった炭吉']),
+    'life_age': (['1 個月', '3 個月', '7 個月', '13 個月', '24 個月'], ['1 month', '3 months', '7 months', '13 months', '24 months'], ['1か月', '3か月', '7か月', '13か月', '24か月']),
+    'life': [
+        (('接牠回家', 'Bring one home', '迎える'), ('送養或寵物店都可以。先把家裡要用的東西買齊，拿錯了，店員會幫你放回架上。', 'Adopt, or visit a pet shop. Get the home ready first. Pick the wrong thing and the clerk puts it back.', '里親でもペットショップでも。まずは必要なものをそろえる。まちがえても、店員さんが棚に戻してくれる。')),
+        (('出門工作', 'Go to work', '働きに出る'), ('咖啡店、接案、大夜班，選一個。加班錢多，但是會錯過牠醒來的時間。', 'Café, freelance or night shift. Overtime pays more, and you miss the hour it wakes up.', 'カフェ、フリーランス、夜勤から選ぶ。残業はかせげるけれど、起きてくる時間に間に合わない。')),
+        (('佈置房間', 'Do up the room', '部屋をつくる'), ('黃色城堡、星空滾輪、玉米立燈，一共 20 種。買了就會擺進房間裡。', 'A yellow castle, a starry wheel, a corn lamp: 20 upgrades in all, and each one appears in the room.', '黄色いお城、星空の回し車、とうもろこしのランプ。ぜんぶで20種類、買うと部屋に並ぶ。')),
+        (('看醫生', 'See the vet', '病院へ'), ('濕尾、頰囊塞住、牙齒太長。早一點發現，就早一點好。', 'Wet tail, a blocked cheek, overgrown teeth. The sooner you notice, the sooner it heals.', 'ウェットテイル、ほお袋のつまり、のびすぎた歯。早く気づけば、早くよくなる。')),
+        (('變老', 'Grow old', '年をとる'), ('毛色慢慢變淡，走路慢下來，喜歡窩在小毯子裡。到最後，也可以讓時間停在那裡。', 'The coat fades, the walk slows, the little blanket wins. At the end, you may also let time stand still.', '毛は淡く、歩みはゆっくりに、小さな毛布がお気に入り。最後に、時間を止めておくこともできる。')),
+        (('回憶錄', 'The memoir', '思い出の記録'), ('每個月發生的事和當天的照片，會收成一本，可以存成圖片。', 'What happened each month, with photos taken on the day, bound into one long page you can save.', '毎月のできごとと、その日の写真が一冊に。画像として保存できる。')),
+    ],
+    'life_cta': ('接一隻回家', 'Bring one home', '一匹迎える'),
+    'room_h': ('住久了，就會變成這樣', 'Live somewhere long enough', '長く住むと、こうなる'),
+    'room_p': ('左右拉拉看。左邊是第一天，右邊是全部買齊以後。', 'Drag it. On the left, day one. On the right, everything you could buy.', '左右に動かしてみて。左は最初の日、右はぜんぶそろえたあと。'),
+    'room_a': ('第一天的房間，灰牆和木頭窩', 'The room on day one: grey walls, a plain wooden nest', '最初の日の部屋。灰色の壁と木の巣'),
+    'room_b': ('升級後的房間，有黃色城堡、星空滾輪、串燈、月亮燈和龜背芋', 'The room fully upgraded: yellow castle, starry wheel, string lights, moon lamp, monstera', 'ぜんぶそろえた部屋。黄色いお城、星空の回し車、ストリングライト、月のランプ、モンステラ'),
+    'room_l': ('比較房間升級前後', 'Compare the room before and after', '部屋の前と後をくらべる'),
+    'song_h': ('寫給碳吉的歌', 'Songs for Tanji', '炭吉に贈る歌'),
+    'song_p': ('遊戲裡的碳吉，是照著一隻真的布丁鼠做的。牠喜歡玉米、滾輪和粉紅色的小毯子，也喜歡坐在手心裡。這些影片，是牠的家人留下來的。', 'The Tanji in this game is based on a real pudding hamster, who loved corn, the wheel, a small pink blanket, and sitting in a palm. These videos were made by the family.', 'このゲームの炭吉は、本当にいたプディングハムスターがモデル。コーンと回し車とピンクの小さな毛布、それから手のひらに座るのが好きだった。この動画は、家族が残したもの。'),
+    'song': [('song', ('《碳吉》MV', 'Tanji, the music video', '「炭吉」MV')), ('run', ('《碳吉衝呀》', 'Go, Tanji, go', '「走れ炭吉」')), ('film', ('紀錄片《野生碳吉》', 'Wild Tanji, a documentary', 'ドキュメンタリー「野生の炭吉」'))],
+    'song_more': ('到 YouTube 看更多碳吉', 'More of Tanji on YouTube', 'YouTubeで炭吉をもっと見る'),
     'dawn': ('天亮了，倉鼠去睡。下面是人類醒著的時候看的。', 'It’s morning, and the hamster is asleep. The rest is for humans.', '朝です。ハムスターは寝ました。ここから先は人間のための話。'),
     'real_h': ('碳吉會做的事，真的倉鼠也會', 'What Tanji does, real hamsters do', '炭吉がすることは、本物もする'),
     'real_p': ('籠子大小、墊材深度和滾輪尺寸，都照動物福利團體的建議做。遊戲裡做到對應的事，日誌就會多一條野外筆記，18 條都附資料來源。', 'The enclosure, bedding depth and wheel follow advice from animal charities. Do the real thing in the game and a field note appears in your journal. All 18 come with a source.', 'ケージの広さ、床材の深さ、回し車の大きさは、動物福祉団体の推奨に合わせた。ゲームで実際にやってみると日誌に野外メモが増える。18本すべて出典つき。'),
@@ -71,6 +99,8 @@ HOME = {
         (('12 件寶貝', '12 treasures', '宝もの12個'), ('藏在房間各處，撿回來會擺在窩裡的架子上。', 'Hidden around the room. Bring them back and they go on the nest shelf.', '部屋のあちこちに。持ち帰ると巣の棚に並ぶ。')),
         (('拍照模式', 'Photo mode', '写真モード'), ('七種姿勢、四種濾鏡，可以存成拍立得。', 'Seven poses, four filters, saved as an instant print.', 'ポーズ7種、フィルター4種。インスタント写真風に保存できる。')),
         (('8 種毛色', '8 coats', '毛色8種'), ('三線、布丁、熊貓、黃金鼠都有。最後一種要看完結局。', 'Agouti, pudding, panda, golden and more. The last one unlocks after the ending.', 'ノーマル、プディング、パンダ、ゴールデンなど。最後のひとつはエンディングのあと。')),
+        (('自動模式', 'Autopilot', 'おまかせモード'), ('按 T，碳吉就自己玩，自己找路過關。想接手的時候，動一下就換你。', 'Press T and Tanji plays alone, finding the way through every night. Move, and you’re back in control.', 'Tキーで、炭吉が自分で道をさがして進む。操作すれば、いつでも交代できる。')),
+        (('電影模式', 'Movie mode', '映画モード'), ('故事和飼養都可以切成寬銀幕，把按鈕全部收起來，安靜地看。', 'Switch the story or a hamster’s life to widescreen. The buttons go away and you just watch.', '物語も飼育も、ワイド画面に。ボタンをぜんぶ隠して、静かに眺められる。')),
         (('自己取名', 'Your own name', '名前をつける'), ('可以改成你家那隻的名字，窩上的門牌也會跟著換。', 'Use your own hamster’s name. The sign on the nest changes with it.', 'うちの子の名前にできる。巣の表札も変わる。')),
     ],
     'ctl_h': ('怎麼操作', 'Controls', '操作'),
@@ -78,12 +108,15 @@ HOME = {
     'ctl_head': (['', '電腦', '手機、平板', '手把'], ['', 'Computer', 'Phone, tablet', 'Gamepad'], ['', 'パソコン', 'スマホ・タブレット', 'ゲームパッド']),
     'ctl': [
         (('走路', 'Walk', '歩く'), 'W A S D', ('左邊拖曳', 'Drag on the left', '左側をドラッグ'), ('左搖桿', 'Left stick', '左スティック')),
+        (('走到那裡', 'Go there', 'そこへ行く'), ('點一下地面', 'Click the floor', '床をクリック'), ('點一下地面', 'Tap the floor', '床をタップ'), '–'),
         (('快跑', 'Run', '走る'), 'Shift', ('推到底', 'Push all the way', 'いっぱいに倒す'), 'RT'),
         (('跳', 'Jump', 'ジャンプ'), 'Space', ('箭頭鈕', 'Arrow button', '矢印ボタン'), 'A'),
         (('轉鏡頭', 'Look', '見まわす'), ('滑鼠拖曳', 'Drag the mouse', 'マウスでドラッグ'), ('右邊拖曳', 'Drag on the right', '右側をドラッグ'), ('右搖桿', 'Right stick', '右スティック')),
         (('做提示的事', 'Do the prompt', '案内の動作'), 'E', ('橘色大鈕', 'Big amber button', 'オレンジの大ボタン'), 'X'),
         (('推空頰囊', 'Empty cheeks', 'ほおを空にする'), 'Q', ('畫面按鈕', 'On-screen button', '画面のボタン'), 'B'),
         (('挖紙棉', 'Dig', '掘る'), 'F', ('畫面按鈕', 'On-screen button', '画面のボタン'), 'LB'),
+        (('自動模式', 'Autopilot', 'おまかせ'), 'T', ('右上角「自動」', '“Auto”, top right', '右上の「おまかせ」'), '–'),
+        (('電影模式', 'Movie mode', '映画モード'), 'M', ('右上角選單', 'Menu, top right', '右上のメニュー'), '–'),
     ],
     'faq_h': ('常見問題', 'Questions', 'よくある質問'),
     'faq': [
@@ -92,7 +125,8 @@ HOME = {
         (('會失敗嗎？小朋友可以玩嗎？', 'Can you lose? Is it okay for kids?', '失敗はある？ 子どもでも大丈夫？'), ('沒有遊戲結束，也沒有嚇人的東西。吵醒人只會被抱回籠子。想更輕鬆，設定裡可以打開「人不會被吵醒」。', 'There’s no game over and nothing scary. Wake the human and you get carried back home. For an easier time, turn on “Human never wakes” in settings.', 'ゲームオーバーも怖いものもない。人を起こすと、抱っこでケージに戻されるだけ。もっと気楽に遊ぶなら、設定で「人は起きない」をオンに。')),
         (('進度存在哪裡？', 'Where is my progress saved?', 'データはどこに保存される？'), ('存在你這台裝置的瀏覽器裡，不會上傳，所以換裝置不會跟著走，清除瀏覽資料也會一起清掉。', 'In this browser, on this device. Nothing is uploaded, so it won’t follow you to another device, and clearing site data erases it.', 'この端末のブラウザの中。送信はしないので、別の端末には引き継がれず、閲覧データを消すと一緒に消える。')),
         (('玩 3D 會頭暈怎麼辦？', 'I get motion sick in 3D games', '3Dで酔いやすい'), ('設定裡有「減少晃動」和鏡頭靈敏度。系統已經開啟減少動態效果的話，遊戲會自動套用。', 'Settings has “Reduce motion” and a camera speed slider. If your system already asks for reduced motion, the game follows it.', '設定に「動きを減らす」とカメラ感度がある。OSで視差効果を減らす設定にしていれば、自動で反映される。')),
-        (('碳吉是誰？', 'Who is Tanji?', '炭吉って誰？'), ('住在 sectools.tw 的倉鼠，平常會幫忙介紹資安知識。<a href="' + TANJI + '">這裡有牠的故事</a>。', 'The hamster who lives at sectools.tw and usually helps explain cybersecurity. <a href="' + TANJI + '">Tanji’s own story is here</a>, in Chinese.', 'sectools.twに住んでいるハムスター。ふだんはセキュリティの話を手伝っている。<a href="' + TANJI + '">炭吉の話はこちら</a>（中国語）。')),
+        (('飼養模式裡，倉鼠會離開嗎？', 'Does the hamster pass away in raising mode?', '飼育モードで、お別れはある？'), ('會變老。最後你可以選擇讓時間停在那裡，牠每天晚上都在。也可以陪牠到最後，畫面很安靜，沒有嚇人的東西。', 'It grows old. Near the end you choose: let time stand still, and it’s there every night, or stay until the last evening, which is quiet and never frightening.', '年はとる。最後に、時間を止めるかどうかを選べる。止めれば、毎晩そこにいる。最後の夜までいっしょに過ごすこともできて、とても静かで、怖い場面はない。')),
+        (('碳吉是誰？', 'Who is Tanji?', '炭吉って誰？'), ('一隻真的布丁鼠，後來成為 sectools.tw 的倉鼠角色。<a href="' + TUBE + '">影片在 YouTube 頻道</a>，<a href="' + TANJI + '">貼圖的故事在這裡</a>。', 'A real pudding hamster, who later became the hamster of sectools.tw. <a href="' + TUBE + '">The videos are on YouTube</a>, and <a href="' + TANJI + '">the sticker story is here</a>, in Chinese.', '本当にいたプディングハムスターで、のちにsectools.twのキャラクターになった。<a href="' + TUBE + '">動画はYouTubeに</a>、<a href="' + TANJI + '">スタンプの話はこちら</a>（中国語）。')),
     ],
     'tip_h': ('請碳吉吃一粒瓜子', 'Buy Tanji a sunflower seed', '炭吉にひまわりの種をひと粒'),
     'tip': (
@@ -228,7 +262,7 @@ SOURCES = [
 ]
 
 GUIDE = {
-    'title': ('攻略：七夜流程、12 件寶貝與 18 條筆記｜關燈以後', 'Walkthrough: seven nights, 12 treasures, 18 notes | After Lights Out', '攻略：七つの夜、宝もの12個、メモ18本｜消灯のあと'),
+    'title': ('攻略：七夜流程、飼養模式與 12 件寶貝｜關燈以後', 'Walkthrough: seven nights, raising mode, 12 treasures | After Lights Out', '攻略：七つの夜、飼育モード、宝もの12個｜消灯のあと'),
     'desc': ('《關燈以後》完整攻略：每晚怎麼找星星、怎麼不吵醒人、12 件寶貝的位置，和 18 條野外筆記的解鎖方法。', 'The full walkthrough for After Lights Out: every star, how to stay quiet, all 12 treasure locations and how to unlock all 18 field notes.', '『消灯のあと』の攻略。星のありか、人を起こさないコツ、宝もの12個の場所、野外メモ18本の出し方。'),
     'h1': ('攻略', 'Walkthrough', '攻略'),
     'lead': ('卡住了再看就好。每一晚都先收起來，點開才會看到。', 'Only for when you’re stuck. Each night stays folded until you open it.', '困ったときだけどうぞ。夜ごとにたたんであるので、開くまで見えません。'),
@@ -256,6 +290,16 @@ GUIDE = {
          ['The last star is on the rug. Take it home to the other six first.', 'In the nest, stuff all seven into your cheeks.', 'A corner of the blanket hangs down to the floor. Climb it and walk to the pillow.'],
          ['最後の星はラグの上。まず巣に運び、ほかの六つと合わせる。', '巣で七つぜんぶをほおにつめる。', '掛け布団の角が床まで垂れている。そこからベッドに登り、枕もとへ。']),
     ],
+    'auto_h': ('讓碳吉自己來', 'Let Tanji do it', '炭吉にまかせる'),
+    'auto': (
+        ['按 T，或點右上角的「自動」，碳吉會自己找路、自己過關。', '按方向鍵或推搖桿，就換回你操作。', '按 M 進電影模式。點一下畫面，離開的按鈕會出現。'],
+        ['Press T, or tap “Auto” at the top right, and Tanji finds the way alone.', 'Move, and you’re back in control.', 'Press M for movie mode. Tap the screen and the exit button appears.'],
+        ['Tキーか右上の「おまかせ」で、炭吉が自分で道をさがして進む。', '動かせば、すぐに交代できる。', 'Mキーで映画モード。画面をタップすると、終了ボタンが出る。']),
+    'life_h': ('飼養模式的訣竅', 'Tips for raising mode', '飼育モードのコツ'),
+    'life': (
+        ['第一次採買，飼料、墊材、滾輪、窩、沙盆和水瓶缺一不可。', '出門前先把碗和水瓶裝滿。', '咖啡店收入穩定，接案有時多有時少。大夜班錢最多，但常常趕不上牠醒來。', '玉米一個月給一次就夠，給太多會變胖。', '畫面出現不舒服的提示，就帶牠去看醫生。拖越久，健康掉越多。', '牠在睡覺的時候別抱，會被嚇到。', '頭幾個月先別急著抱，坐在旁邊陪牠，親密度夠了再伸手。', '覺得太快或太慢，可以在畫面上調整時間。'],
+        ['On the first shopping trip you need all six: food, bedding, wheel, nest, sand bath and bottle.', 'Fill the bowl and the bottle before leaving for work.', 'The café pays steadily and freelance pay goes up and down. Night shifts pay most, but you often miss the wake-up.', 'Corn once a month is plenty. More than that and the weight goes up.', 'When you see a warning that something’s wrong, go to the vet. Health keeps dropping while you wait.', 'Don’t pick up a sleeping hamster. It gets a fright.', 'Don’t rush the first months. Keep it company, and reach out once you know each other.', 'Too fast or too slow? You can change the speed of time on screen.'],
+        ['最初の買いものでは、ごはん、床材、回し車、巣、砂場、水ボトルの六つがぜんぶ必要。', '出かける前に、お皿とボトルをいっぱいに。', 'カフェは安定、フリーは波がある。夜勤はいちばん稼げるけれど、起きる時間に会えないことが多い。', 'コーンは月に一度でじゅうぶん。あげすぎると太る。', '具合が悪いというお知らせが出たら病院へ。待つほど元気が減っていく。', '寝ているときは抱っこしない。びっくりさせてしまう。', '最初の数か月はあせらない。そばにいて、なかよくなってから手を出す。', '早すぎる、遅すぎると思ったら、画面で時間の速さを変えられる。']),
     'quiet_h': ('不吵醒人的訣竅', 'Staying quiet', '起こさないコツ'),
     'quiet': (
         ['木地板最吵，地毯最安靜。快跑、跳躍和從高處落地都會加聲音。', '畫面上方的橫條就是音量，快滿的時候停下來，它會自己降下去。', '人醒了就躲到床底、桌下，或站著不動，過一會兒燈會再關掉。', '被看到也沒關係，只是被抱回籠子。'],

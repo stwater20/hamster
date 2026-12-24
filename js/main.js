@@ -7,6 +7,9 @@ import { UI } from './ui.js';
 import { Input, isTouch } from './input.js';
 import { Game, load } from './game.js';
 import { t, setNamer } from './i18n.js';
+import { bindMv } from './icons.js';
+
+bindMv(document.querySelector('main') || document.body);
 
 const $ = (s) => document.querySelector(s), canvas = $('#scene'), go = $('#start'), params = new URLSearchParams(location.search), wait = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 
@@ -23,12 +26,12 @@ async function boot() {
   await Promise.race([document.fonts?.load('40px Huninn', '碳吉論文final倉鼠座').catch(() => {}), wait(1600)]); await wait(20);
   const scene = new T.Scene(); scene.background = lin('#0a0f1e'); scene.fog = new T.Fog('#10182c', 220, 620); const camera = new T.PerspectiveCamera(36, 1, 1, 900); scene.environment = lights(renderer); scene.environmentIntensity = .62;
   const world = new World(renderer, scene, Q, t('world')); await wait(); const ham = new Hamster(Q); ham.setCoat(S.coat); scene.add(ham.group); const post = new Post(renderer, Q), sound = new Sound(), ui = new UI(); post.mOut.uniforms.uExp.value = 1.18; Object.assign(sound, { musicOn: S.set.music, sfxOn: S.set.sfx, vol: S.set.vol });
-  const game = new Game({ scene, camera, world, ham, sound, ui, post, save: S, quality: Q }); game.renderer = renderer; ui.g = game; const input = ui.input = new Input(canvas, game, ui); setNamer(() => game.S.name);
+  const game = new Game({ scene, camera, world, ham, sound, ui, post, save: S, quality: Q }); game.renderer = renderer; ui.g = game; ui.layout(); const input = ui.input = new Input(canvas, game, ui); setNamer(() => (game.life ? game.life.L.name : game.S.name));
 
   /* resolution follows the frame rate */
   let scale = 1, W = 0, H = 0; const cap = [.7e6, 1.5e6, 2.9e6][Q]; const size = () => { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2), k = Math.min(1, Math.sqrt(cap / (w * h * d * d))) * scale; W = Math.max(2, Math.round(w * d * k)); H = Math.max(2, Math.round(h * d * k)); renderer.setSize(W, H, false); post.setSize(W, H); camera.aspect = w / h; camera.updateProjectionMatrix(); }; size(); addEventListener('resize', size);
   const draw = (time) => { camera.updateMatrixWorld(); ham.U.uKey.value.copy(world.moonDir).transformDirection(camera.matrixWorldInverse); post.render(scene, camera, time); };
-  game.capture = () => { const s0 = scale; scale = 1; size(); draw(1); const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(canvas, 0, 0); scale = s0; size(); draw(1); return c; };
+  game.draw = draw; game.capture = () => { const s0 = scale; scale = 1; size(); draw(1); const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(canvas, 0, 0); scale = s0; size(); draw(1); return c; };
   let last = performance.now(), acc = 0, n = 0, hero = true, slow = 0; new IntersectionObserver(([e]) => { hero = e.isIntersecting; }).observe($('#hero'));
   const frame = (now) => {
     requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; if (!ui.playing && !hero || document.hidden) return; const dt = Math.min(raw, .05); input.poll(dt); if (!(ui.blocking && !game.photo.on)) { game.update(dt); } else ui.frame(game, dt); draw(now / 1000);
@@ -36,10 +39,11 @@ async function boot() {
   };
   // compile every shader before the button appears, so the first step never stutters
   world.starMesh.forEach((m) => { m.visible = true; }); renderer.compile(scene, camera); game.update(.016); draw(0); game.restore(); requestAnimationFrame(frame);
-  document.documentElement.classList.add('ready'); window.readyMs = performance.now(); const label = () => { go.textContent = S.done ? t('free') : S.night || S.step ? t('cont', S.night + 1) : t('start'); }; label(); go.disabled = false;
-  go.onclick = () => { scrollTo(0, 0); sound.start(); document.documentElement.classList.add('playing'); ui.playing = true; ui.fade(true); setTimeout(() => { game.beginNight(true); ui.fade(false); }, 650); canvas.focus({ preventScroll: true }); };
+  document.documentElement.classList.add('ready'); window.readyMs = performance.now(); const label = () => { go.textContent = S.done ? t('free') : S.night || S.step ? t('cont', S.night + 1) : t('start'); }; label(); go.disabled = false; const up = $('#raise'); if (up) { if (S.life && !S.life.fresh) { const nm = S.name; S.name = S.life.name; up.textContent = t('raiseCont', S.life.m); S.name = nm; } else up.textContent = t('raise'); up.disabled = false; }
+  const begin = (mode) => { if (ui.playing) return; scrollTo(0, 0); sound.start(); document.documentElement.classList.add('playing'); ui.playing = true; ui.fade(true); setTimeout(() => { if (mode === 'life') ui.raise(); else { if (mode === 'film') game.film.start(true); game.beginNight(true); } ui.fade(false); }, 650); canvas.focus({ preventScroll: true }); };
+  go.onclick = () => begin('story'); const rs = $('#raise'); if (rs) { rs.disabled = false; rs.onclick = () => begin('life'); } const fm = $('#film'); if (fm) { fm.disabled = false; fm.onclick = () => begin('film'); }
   document.addEventListener('visibilitychange', () => { sound.suspend(document.hidden); last = performance.now(); if (document.hidden && ui.playing) { game.save(); input.clear(); } }); addEventListener('pagehide', () => game.save());
-  document.querySelectorAll('[data-play]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); go.click(); }));
+  document.querySelectorAll('[data-play]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); begin(b.dataset.play || 'story'); })); if (params.has('raise') || location.hash === '#raise') begin('life'); if (location.hash === '#film') begin('film');
   if (params.has('dev')) Object.assign(window, { game, world, ham, post, ui, input, scene, camera, renderer, T, v3, clamp, draw, info: () => ({ W, H, Q, scale }) });
 }
 boot().catch((e) => { console.error(e); go.textContent = t('nogl'); });
