@@ -35,7 +35,8 @@ export const canVisit = (s, l) => !!l && (s.round === 2 || routes[0].includes(l)
 export function restoreJourney(s) {
   s.round = s.round === 2 ? 2 : 1;
   const mail = Array.isArray(s.mail) ? s.mail : [];
-  s.mail = (s.round === 2 ? letters : routes[0]).map(l => l.id).filter(id => mail.includes(id));
+  const available = s.round === 2 ? letters : routes[0];
+  s.mail = [...new Set(mail.filter(id => available.some(l => l.id === id)))];
 }
 export function receive(s, letter) {
   if (!canVisit(s, letter) || s.mail.includes(letter.id)) return false;

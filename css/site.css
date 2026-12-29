@@ -42,9 +42,11 @@
 #start{--line:#fff1a1;--high:#ffe58d;--low:#ffa732;--face:#ffc04c;color:#411d19;text-shadow:0 1px #ffd97e}
 .intro .go button:hover,.intro .go button:focus-visible{transform:translateY(-4px);filter:brightness(1.26)}.intro .go button:focus-visible{--line:#fff}
 .intro .go button:active{transform:translateY(2px)}.intro .go button:disabled{cursor:progress;filter:grayscale(.56);transform:none}
-.down{position:absolute;z-index:3;bottom:max(2.1%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);text-decoration:none;text-align:center;font:16px/1.5 var(--round);color:var(--cream);text-shadow:0 2px #20151a}
-.down:after{content:"";width:16px;height:8px;display:block;margin:5px auto 0;background:var(--amber);clip-path:polygon(0 0,25% 0,25% 33%,75% 33%,75% 0,100% 0,100% 33%,75% 33%,75% 66%,60% 66%,60% 100%,40% 100%,40% 66%,25% 66%,25% 33%,0 33%)}
-.down:hover{color:var(--amber)}
+.down{display:flex;align-items:center;gap:12px;white-space:nowrap;position:absolute;z-index:3;bottom:max(2.1%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);text-decoration:none;text-align:center;font:16px/1.5 var(--round);color:var(--cream);text-shadow:0 2px #20151a}
+.down a,.down button{position:relative;display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 7px;background:none;font:inherit;text-shadow:inherit;text-decoration:none;color:inherit;cursor:pointer;border:0}
+.down button:before{content:"";position:absolute;left:-7px;height:14px;width:2px;background:#fff1cc70}
+.down a:after{content:"";width:16px;height:8px;display:block;background:var(--amber);clip-path:polygon(0 0,25% 0,25% 33%,75% 33%,75% 0,100% 0,100% 33%,75% 33%,75% 66%,60% 66%,60% 100%,40% 100%,40% 66%,25% 66%,25% 33%,0 33%)}
+.down a:hover,.down button:hover{color:var(--amber)}
 .nogl .intro .go button:not(#start){display:none}.nogl #start{max-width:min(90vw,600px);font:16px/1.6 var(--sans);cursor:default}
 @media(max-width:940px){.top{font-size:16px;padding:15px 18px}.light nav .w{display:none}.intro .go{gap:10px}.intro .go button{min-width:min(8em,29vw);font-size:19px}}
 @media(max-aspect-ratio:19/20),(max-width:650px) and (min-height:500px){
@@ -54,7 +56,7 @@
   html[lang=en] .intro small:before,html[lang=en] .intro small:after{width:1.65em}
   html[lang=en] .intro .go button:not(#start){font-size:clamp(14px,3.9vw,20px);padding-inline:7px}
   .intro small{font-size:min(5.4vw,3.9svh)}
-  .intro .go{bottom:10.6%;gap:8px;display:grid;grid-template-columns:1fr 1fr;max-width:440px;margin:auto}
+  .intro .go{bottom:max(10.6%,calc(58px + env(safe-area-inset-bottom)));gap:8px;display:grid;grid-template-columns:1fr 1fr;max-width:440px;margin:auto}
   .intro .go button{max-width:none;min-width:0;padding:8px 9px 11px;min-height:52px;gap:6px;font-size:clamp(16px,4.4vw,21px)}
   #start{grid-column:1/-1;min-height:58px;font-size:clamp(19px,5vw,24px)}
   .down{font-size:14px}.top:not(.light) nav a:last-child{display:none}
@@ -72,7 +74,7 @@
   .top.light .brand{font-size:12px}.top.light .lang{font-size:12px}
 }
 @media(max-height:680px) and (orientation:portrait){
-  .intro .go{bottom:9.5%;gap:6px}
+  .intro .go{bottom:max(9.5%,calc(55px + env(safe-area-inset-bottom)));gap:6px}
   #start{font-size:18px;min-height:46px}
   .intro .go button{min-height:43px}
   .intro h1{top:12.5%}
@@ -145,3 +147,13 @@ html:not(.nogl) #start:disabled .lamps{display:flex;align-items:center;justify-c
 @keyframes twinkle{from{opacity:.5;transform:translateY(0) scale(.86)}to{opacity:1;transform:translateY(-2px) scale(1.18)}}
 @media(prefers-reduced-motion:reduce){#start:disabled .lamps svg{animation:none!important}}
 @media(max-width:590px){.top a{min-height:44px}.top{padding-top:max(3px,env(safe-area-inset-top))}.top .lang a{justify-content:center;min-width:40px}.lang a+a:before{margin-inline:1px 5px}}
+/* Keep a long hamster name from pushing the other modes off screen. */
+#raise .compact{display:none}
+@media(max-width:940px),(max-aspect-ratio:19/20),(max-height:500px){
+  #raise.returning span:not(.compact){display:none}
+  #raise.returning .compact{display:inline}
+}
+@media(max-height:500px) and (min-width:500px){
+  .down{display:flex;transform:none;left:max(8px,env(safe-area-inset-left));top:34px;bottom:auto}
+  .down a,.down button:before{display:none}
+}

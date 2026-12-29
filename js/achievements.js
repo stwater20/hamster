@@ -92,6 +92,7 @@ export function unlock(s, event) {
 export function restoreBadges(s) {
   restoreJourney(s);
   const ids = Array.isArray(s.badges) ? s.badges : [];
-  s.badges = badges.filter(b => ids.includes(b.id)).map(b => b.id);
+  // Keep the order earned so a reload alone cannot look like new progress.
+  s.badges = [...new Set(ids.filter(id => badges.some(b => b.id === id)))];
   unlock(s);
 }

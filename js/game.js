@@ -2,7 +2,7 @@
 import { T, v3, clamp, lerp, damp, smooth, rng, merge, tint, TAU, wrapAngle, lin } from './gfx.js';
 import { SPOT, CAGE } from './world.js';
 import { FIRE, GATE, groundY } from './camp.js';
-import { restoreBadges, unlock, WHEEL_GOAL } from './achievements.js';
+import { unlock, WHEEL_GOAL } from './achievements.js';
 import { movementYaw } from './input.js';
 import { poses } from './outfit.js';
 import { resumeChapter } from './journey.js';
@@ -10,9 +10,9 @@ import { Trail } from './trail.js';
 import { Auto } from './auto.js';
 import { Film } from './film.js';
 import { Decor } from './decor.js';
-import { FINDS, NOTES, t, nightText, stepText, starText, endText, findText, noteText, defaultName } from './i18n.js';
+import { FINDS, NOTES, t, nightText, stepText, starText, endText, findText, noteText } from './i18n.js';
 
-const KEY = 'after-lights-out-1', CAP = 7;
+const CAP = 7;
 const NIGHTS = [
   [['drink', 1, SPOT.water], ['eat', 1, SPOT.bowl], ['stuff', 6, SPOT.bowl], ['stash', 6, SPOT.nest], ['star1', 1, SPOT.star1], ['home', 1, SPOT.nest], ['sleep', 1, SPOT.nest]],
   [['wheel', 60, SPOT.wheel], ['sand', 1, SPOT.sand], ['star2', 1, SPOT.star2], ['home', 1, SPOT.nest], ['sleep', 1, SPOT.nest]],
@@ -27,22 +27,23 @@ const CEN = v3((CAGE.x0 + CAGE.x1) / 2, 0, (CAGE.z0 + CAGE.z1) / 2);
 const inCage = (p) => p.x > CAGE.x0 && p.x < CAGE.x1 && p.z < CAGE.z1 && p.y > 8;
 const inNest = (p) => Math.abs(p.x + 100) < 14.5 && p.z < -117.5 && p.z > -142 && p.y > 15 && p.y < 34;
 
-export const fresh = () => ({ v: 1, round: 1, mail: [], night: 0, step: 0, prog: 0, stars: [], badges: [], gear: {}, finds: [], notes: [], seeds: 0, corn: false, done: false, coat: 'tanji', name: defaultName, days: 1, money: 0, room: {}, life: null, past: [], st: { wheel: 0, walk: 0, eat: 0, woken: 0, out: 0 }, set: { q: 'auto', music: true, sfx: true, vol: .8, sens: 1, inv: false, guide: true, hints: true, lefty: false, size: 1, buzz: true, tap: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, quiet: false } });
-export function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 1) { const f = fresh(); const save = { ...f, ...s, st: { ...f.st, ...s.st }, room: { ...s.room }, past: s.past || [], money: s.money ?? Math.min(3000, (s.seeds || 0) * 10 + (s.stars?.length || 0) * 300), set: { ...f.set, ...s.set } }; restoreBadges(save); return save; } } catch { /* private mode */ } return fresh(); }
+export { fresh, load } from './progress.js';
 
 export class Game {
-  constructor({ scene, camera, world, ham, sound, ui, post, save, quality }) {
-    Object.assign(this, { scene, camera, world, ham, sound, ui, post, S: save, quality }); this.P = world.phys; this.mode = 'title'; this.pos = SPOT.bowl.clone().add(v3(9, 2, 4)); this.vel = v3(); this.face = 0; this.grounded = true; this.mat = 'bedding';
+  constructor({ scene, camera, world, ham, sound, ui, post, save, quality, slot }) {
+    Object.assign(this, { scene, camera, world, ham, sound, ui, post, S: save, quality, slot }); this.P = world.phys; this.mode = 'title'; this.pos = SPOT.bowl.clone().add(v3(9, 2, 4)); this.vel = v3(); this.face = 0; this.grounded = true; this.mat = 'bedding';
     this.cheek = []; this.carry = null; this.stam = 1; this.noise = 0; this.human = 'sleep'; this.humanT = 0; this.clock = 23 * 60; this.act = null; this.actT = 0; this.actKey = null; this.footD = 0; this.idleT = 0; this.air = 0; this.fallFrom = 0; this.cute = 0; this.bump = 0; this.digSnd = 0;
     this.cam = { yaw: -.4, pit: .3, dist: 36, cur: 36, tgt: this.pos.clone(), pos: v3(), man: 0 }; this.input = { x: 0, y: 0, run: false, keys: new Set(), look: [0, 0] }; this.photo = { on: false, look: 0, blur: 1, pose: 0, fov: 34 };
     this.wh = { on: false, th: 0, loop: false }; this.ride = 0; this.fx = []; this.makeItems(); this.makeFinds(); this.makeFx(); this.life = null; this.steer = null; this.auto = new Auto(this); this.trail = new Trail(this); this.film = ui.film = new Film(this, ui); this.decor = new Decor(world); this.decor.apply(save.room); this.restore();
   }
   save(event) {
-    if (this.film?.solo) return;
+    if (this.film?.solo || this.mode === 'title' || this.slot.sealed) return true;
     this.life?.keep();
     const earned = unlock(this.S, event);
-    try { localStorage.setItem(KEY, JSON.stringify(this.S)); } catch { /* private mode */ }
+    const saved = this.slot.write(this.S);
+    this.ui.saves?.notify();
     for (const b of earned) this.ui.award(b);
+    return saved;
   }
   get byFire() { return Math.hypot(this.pos.x - FIRE.x, this.pos.z - FIRE.z) < 12 && Math.abs(this.pos.y - FIRE.y) < 7; }
 

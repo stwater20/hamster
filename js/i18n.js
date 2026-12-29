@@ -2,6 +2,31 @@
 import { WORDS, EVENTS } from './words.js';
 const lang = document.documentElement.lang; export const LI = lang.startsWith('ja') ? 2 : lang.startsWith('en') ? 1 : 0; export const LANG = ['zh', 'en', 'ja'][LI];
 const S = {
+  careContinue: ['繼續飼養', 'Resume care', '飼育を続ける'],
+  openMemo: ['看回憶錄', 'View memoir', '思い出の本'],
+  originalSave: ['下載原檔', 'Download original', '元のファイル'],
+  saves: ['存檔管理', 'Save data', 'セーブ管理'],
+  here: ['目前進度', 'This game', '現在のデータ'],
+  incoming: ['備份進度', 'Backup', 'バックアップ'],
+  saveHint: ['進度只存在這個瀏覽器。換手機或清除資料前，記得先下載備份。', 'Saves stay in this browser. Download a copy before switching devices or clearing data.', 'このブラウザに保存されます。機種変更やデータ削除の前にバックアップを。'],
+  backup: ['下載備份', 'Download backup', '保存する'],
+  restoreFile: ['選擇備份檔', 'Choose backup', 'ファイルを選ぶ'],
+  overwrite: ['載入後會取代這個瀏覽器的冒險、飼養、相簿與設定。', 'Restoring replaces the story, care progress, album and settings in this browser.', '冒険、飼育、アルバム、設定がバックアップで上書きされます。'],
+  confirmRestore: ['取代並載入', 'Replace and load', '上書きして復元'],
+  wrongSave: ['這份檔案無法讀取，請選擇遊戲下載的 JSON 備份。目前進度沒有變動。', 'Choose a valid JSON backup downloaded from this game. Your progress has not changed.', 'このゲームで保存した JSON ファイルを選んでください。現在のデータは変更されていません。'],
+  backupError: ['下載失敗，請再試一次。', 'Download failed. Try again.', 'ダウンロードできませんでした。もう一度お試しください。'],
+  changed: ['其他分頁已變更存檔。這一頁暫停儲存，避免蓋掉新進度。可以先下載這一頁的備份。', 'Another tab changed the save. Saving is paused here to protect it. You can download this tab’s progress first.', '別のタブでデータが変更されたため、保存を停止しました。このタブの進行状況は保存できます。'],
+  unavailable: ['瀏覽器無法儲存進度。請確認可用空間和儲存權限，離開前先下載備份。', 'Unable to save. Check free space and storage permissions. Download a backup before leaving.', '保存できません。空き容量と保存の許可を確認し、終了前にバックアップを。'],
+  unreadable: ['原存檔無法讀取，已保留原檔。可以載入備份，或暫時遊玩，這一局不會自動儲存。', 'The existing save could not be read and has been preserved. Restore a backup or play without saving.', '元のセーブは読み込めないため保護されています。復元するか、保存せずに遊べます。'],
+  reloadSave: ['載入最新進度', 'Load latest save', '最新データを読む'],
+  retrySave: ['重試儲存', 'Retry saving', '保存を再試行'],
+  unsaved: ['暫停儲存', 'Saving paused', '保存停止中'],
+  savedNow: ['進度已儲存', 'Progress saved', '保存しました'],
+  saveCount: ['{0} 枚成就・{1} 封信', '{0} badges · {1} letters', '実績 {0} 個・手紙 {1} 通'],
+  saveCancel: ['取消', 'Cancel', 'キャンセル'],
+  saveKeep: ['先繼續玩', 'Keep playing', 'そのまま遊ぶ'],
+  leaveUnsaved: ['放棄未儲存進度，回到首頁', 'Discard unsaved changes and return home', '未保存の変更を破棄してタイトルへ'],
+  saveComplete: ['已載入備份', 'Backup restored', '復元しました'],
   lighting: [
     ['掛起月亮', '鋪好紙棉', '布置小窩', '點亮森林', '叫醒碳吉', '調好光影'],
     ['Moonrise', 'Bedding', 'The nest', 'The forest', 'Wake Tanji', 'Last lights'],
@@ -123,6 +148,9 @@ export const NOTES = {
 };
 const fmt = (s, a) => s.replace(/\{(\w+)\}/g, (m, k) => a[k] ?? m); let NAME = () => '';
 Object.assign(S, WORDS);
+export const careLabel = ({ name, m, ending }) => ending === 'memo'
+  ? fmt(S.memo[LI], { n: name })
+  : fmt(S.raiseCont[LI], { n: name, 0: m }).replace(/\b1 months\b/, '1 month');
 export const setNamer = (f) => { NAME = f; }; const F = (s, a = []) => fmt(s, { ...a, n: NAME() });
 export const t = (k, ...a) => { const v = S[k]?.[LI] ?? k; return typeof v !== 'string' ? v : LI === 1 ? F(v, a).replace(/\b1 months\b/, '1 month') : F(v, a); };
 export const nightText = (i) => ({ t: F(N[i].t[LI]), i: F(N[i].i[LI]) }), stepText = (k) => F(ST[k][LI]), starText = (i) => F(STARS[i][LI]), endText = () => END.map((e) => F(e[LI]));

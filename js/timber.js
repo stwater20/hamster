@@ -141,6 +141,10 @@ export class Timber {
   lantern(x, y, z, scale = 1, side = 1) {
     this.at(x, y, z, 0, scale);
     const c = side * 3.6;
+    // The posts are part of a merged mesh, so the camera otherwise looks
+    // straight through them. Leave walking and navigation unchanged.
+    this.w.phys.camBox(x, y, z, 1.3 * scale, 16.5 * scale, 1.3 * scale);
+    this.w.phys.camBox(x + c * scale, y + 9.6 * scale, z, 3 * scale, 6.5 * scale, 3 * scale);
     this.block(0, 8, 0, 1.2, 16.8, 1.25, oak);
     this.block(0, 1.2, 0, 2.1, 3, 2, dark);
     this.block(c * .47, 15.5, 0, 6.3, .95, 1.3, oak);

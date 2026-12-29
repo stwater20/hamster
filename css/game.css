@@ -444,3 +444,36 @@ html[lang=en] .needs{--nw:4.7em}.needs{position:absolute;left:var(--l);top:calc(
  .hud .tools button{padding-inline:8px;min-width:44px}
  .hud .tools,.hud .tools .more{gap:4px}
 }
+
+/* Save management is available before play and from either settings menu. */
+#game .manage-save{margin-bottom:18px;min-height:44px}
+.save-dialog{--ink:#422622;--paper:#fff2d6;position:fixed;inset:0;margin:auto;background:var(--paper);color:var(--ink);color-scheme:light;width:min(420px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - max(36px,env(safe-area-inset-top) * 2,env(safe-area-inset-bottom) * 2));padding:0;border:3px solid #35191c;border-radius:7px;box-shadow:0 0 0 2px #f6c579,0 5px 0 2px #391e16,0 16px 50px #0b0818aa;font:16px/1.55 var(--round);overflow:hidden}
+.save-dialog[open]{display:flex;flex-direction:column}
+.save-dialog::backdrop{background:#070817ba}
+.save-dialog header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px 4px 20px;background:#583127;color:var(--paper);border-bottom:4px solid #da9b4f}
+.save-dialog h2{margin:0;font-size:21px;display:flex;align-items:center;gap:10px}
+.save-dialog h2 svg{width:24px;fill:var(--amber)}
+.save-dialog button{min-height:44px;cursor:pointer;font:inherit;color:inherit;background:none;touch-action:manipulation;border:none}
+.save-dialog .leave{width:44px;line-height:1;font:28px var(--sans)}
+.save-dialog .contents{display:grid;gap:14px;overflow:auto;padding:20px;overscroll-behavior:contain;touch-action:pan-y}
+.save-dialog section{display:grid;gap:2px;border:2px solid #d3a467;border-radius:4px;background:#fffaf1;padding:13px 16px;overflow-wrap:anywhere}
+.save-dialog section strong{color:#895630;font-size:14px;font-weight:400}
+.save-dialog section b{font-size:20px;font-weight:400}
+.save-dialog .incoming{background:#f1f7e4;border-color:#67814f}
+.save-dialog .incoming strong{color:#3d6535}
+.save-dialog p{margin:0;font:15px/1.6 var(--sans)}
+.save-dialog p:empty{display:none}
+.save-dialog .warning,.save-dialog .feedback{font-weight:600;color:#993921}
+.save-dialog .options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:10px;padding-bottom:3px}
+.save-dialog .options button{border:2px solid var(--ink);border-radius:4px;padding:7px;box-shadow:0 3px var(--ink);line-height:1.25}
+.save-dialog .primary{background:#ffbf55}
+.save-dialog .replace{background:#903a25;color:white}
+.save-dialog .options button:active{transform:translateY(2px);box-shadow:0 1px var(--ink)}
+.save-dialog .discard{color:#8e3023;text-decoration:underline;text-underline-offset:4px}
+.save-dialog button:focus-visible{outline:3px solid #1477a2}
+.save-dialog .leave:focus-visible{outline:2px solid var(--amber);outline-offset:-4px}
+@media(max-width:360px),(max-height:475px){
+  .save-dialog .contents{gap:10px;padding:12px}
+  .save-dialog section{padding:9px 12px}
+  .save-dialog .options{grid-template-columns:repeat(auto-fit,minmax(min(100%,116px),1fr))}
+}

@@ -4,6 +4,8 @@ import { SPOT, CAGE } from './world.js';
 import { FOCUS, ZONES } from './decor.js';
 import { t, tx, fill, money, EVT } from './i18n.js';
 import { WORDS } from './words.js';
+import { newborn } from './progress.js';
+export { newborn };
 
 const MONTH = 46; // seconds of watching per month of life
 export const STAGE = [1, 3, 7, 13, 19], SNAP = ['arrive', 'young', 'grown', 'mature', 'old'];
@@ -13,7 +15,6 @@ export const SUP = { food: [240, 4], bed: [280, 3], corn: [80, 5] }, KIT = { foo
 export const KINDS = ['tanji', 'sable', 'pearl', 'robo'], JOBS = { cafe: [1000, 1300], code: [350, 2300], night: [1500, 1800] };
 /** Illnesses: first month, last month, fee, how fast it wears you down. */
 export const ILL = { wettail: [1, 4, 900, 34], pouch: [3, 15, 700, 20], teeth: [5, 20, 600, 18], eye: [6, 19, 500, 14], lump: [17, 40, 1200, 10] };
-export const newborn = (name, coat = 'tanji') => ({ m: 1, t: .1, bowl: 60, water: 80, clean: 92, fit: 45, bond: 18, health: 88, kg: 0, care: .6, ev: [], album: [], frozen: false, last: false, wheel: 0, seeds: 0, treat: -1, hand: -1, speed: 1, auto: false, name, coat, fresh: true, from: 'shel', job: 'cafe', food: 0, bed: 0, corn: 0, ill: null, illAt: 0, had: [], log: [], work: 0, earned: 0, spent: 0 });
 const HOME = v3(-94.6, 24.3, -132.4);
 
 export class Life {
@@ -25,7 +26,19 @@ export class Life {
   note_(k, d) { const L = this.L; L.log.push({ m: L.m, k, ...d }); if (L.log.length > 90) L.log.shift(); }
   start() {
     const g = this.g, W = g.world; g.mode = 'play'; g.auto.stop(); g.auto.on = false; g.cheek = []; g.carry = null; g.act = null; g.wh.on = false; g.pos.set(-86, 27, -108); g.vel.set(0, 0, 0); g.face = .4; g.stam = 1; g.noise = 0; g.human = 'sleep'; g.starCarried = -1; for (const i of g.items) i.on = true; W.bedding.settle(1); g.syncItems(); g.restore(); W.setDoor(false); W.starMesh.forEach((m) => { if (!m.fixed) m.visible = false; });
-    W.L.warm.position.set(-86, 92, -78); W.L.warm.target.position.set(-94, 24, -112); W.L.warm.intensity = 12500; W.L.fill.intensity = 900; g.ham.setCoat(this.L.coat); g.snap = true; this.aq = -1; if (!this.L.album.length) this.shot = 'arrive'; this.pick(); this.grow(); this.light(1); this.ui.show(true); if (this.L.fresh) { g.pos.set(-78, W.bedding.at(-78, -106), -106); g.face = .44; this.ui.adopt(); } g.decor.hang(this.L.album.map((a) => a.img).filter(Boolean)); g.save();
+    W.L.warm.position.set(-86, 92, -78); W.L.warm.target.position.set(-94, 24, -112); W.L.warm.intensity = 12500; W.L.fill.intensity = 900; g.ham.setCoat(this.L.coat); g.snap = true; this.aq = -1; if (!this.L.album.length) this.shot = 'arrive'; this.pick(); this.grow(); this.light(1);
+    // Returning from the browser's background can recreate the whole page.
+    // Resume pending choices and the memoir without aging another month.
+    if (this.L.ending === 'memo') {
+      this.done = true;
+      this.ui.show(false);
+      this.ui.end();
+      return;
+    }
+    if (this.L.ending === 'farewell') { this.farewell(); return; }
+    this.ui.show(true);
+    if (this.L.ending === 'choice') this.ui.choice();
+    if (this.L.fresh) { g.pos.set(-78, W.bedding.at(-78, -106), -106); g.face = .44; this.ui.adopt(); } g.decor.hang(this.L.album.map((a) => a.img).filter(Boolean)); g.save();
   }
   stop() { const g = this.g; g.ham.group.scale.setScalar(1); g.ham.setCoat(g.S.coat); g.world.setDay(0); g.world.lone.visible = false; g.auto.stop(); this.ui.show(false); g.life = null; g.wh.on = false; }
 
@@ -49,7 +62,7 @@ export class Life {
   fillBowl() { const n = Math.ceil(this.L.bowl / 100 * 44); if (n === this.bowlN) return; this.bowlN = n; let i = 0; for (const it of this.g.items) if (it.bowl) it.on = i++ < n; this.g.syncItems(); }
   pick() { const L = this.L, m = L.m; this.ev = null; if (L.frozen) return; const c = Object.keys(EVT).filter((k) => !L.ev.includes(k) && m >= EVT[k][0] && m <= EVT[k][1]); if (!c.length) return; const late = c.filter((k) => EVT[k][1] - m < 2), must = m === 1 ? 'home' : late[0]; if (!must && Math.random() < .22) return; this.ev = must || c[(Math.random() * c.length) | 0]; this.evAt = this.ev === 'guest' ? .74 : m === 1 ? .3 : .34 + Math.random() * .3; }
   month() {
-    const g = this.g, L = this.L; L.t = this.late ? .34 : 0; this.late = false; this.dawn = false; if (L.frozen) { g.save(); return; } L.m++; const i = STAGE.indexOf(L.m); if (i > 0) this.shot = SNAP[i]; this.ui.toast(t('monthEnd', L.m)); this.pick(); if (L.last) { this.farewell(); g.save(); return; } if (L.m >= this.span && !L.stay) { this.ui.choice(); g.save(); return; } if (L.m === 20) this.ui.note(t('staySoon')); this.sicken(); g.save();
+    const g = this.g, L = this.L; L.t = this.late ? .34 : 0; this.late = false; this.dawn = false; if (L.frozen) { g.save(); return; } L.m++; const i = STAGE.indexOf(L.m); if (i > 0) this.shot = SNAP[i]; this.ui.toast(t('monthEnd', L.m)); this.pick(); if (L.last) { this.farewell(); g.save(); return; } if (L.m >= this.span) { L.ending = 'choice'; this.ui.choice(); g.save(); return; } if (L.m === 20) this.ui.note(t('staySoon')); this.sicken(); g.save();
   }
   /** Now and then something is wrong. Never twice in a row, never the same thing twice. */
   sicken() { const L = this.L; if (L.ill) { this.ui.note(t('v_bad')); return; } const c = Object.keys(ILL).filter((k) => !L.had.includes(k) && L.m >= ILL[k][0] && L.m <= ILL[k][1]); if (!c.length || L.m - L.illAt < 4 || L.m < 2) return; const must = c.find((k) => ILL[k][1] - L.m < 1) || L.m === 8 && !L.had.length; if (!must && Math.random() > .34) return; const id = typeof must === 'string' ? must : c[(Math.random() * c.length) | 0]; L.ill = { id, m: L.m }; L.had.push(id); L.illAt = L.m; this.ev = null; this.sickAt = .22; }
@@ -137,7 +150,7 @@ export class Life {
   }
 
   /* ─── good night ─── */
-  farewell() { const g = this.g; this.bye = { t: 0, i: -1 }; this.ui.show(false); this.ev = null; this.card = null; g.auto.stop(); if (g.wh.on) g.leaveWheel(); g.cheek = []; g.act = null; this.act = null; this.asleep = false; this.pose = 'eat'; this.L.t = .3; this.light(1); if (!g.decor.lv.blanket) g.decor.set('blanket', 1); g.pos.set(-97, 25, -113); g.face = .2; g.heldM.forEach((m, i) => { m.visible = i === 2; m.scale.setScalar(1.6); }); this.v.st = 0; }
+  farewell() { this.L.ending = 'farewell'; const g = this.g; this.bye = { t: 0, i: -1 }; this.ui.show(false); this.ev = null; this.card = null; g.auto.stop(); if (g.wh.on) g.leaveWheel(); g.cheek = []; g.act = null; this.act = null; this.asleep = false; this.pose = 'eat'; this.L.t = .3; this.light(1); if (!g.decor.lv.blanket) g.decor.set('blanket', 1); g.pos.set(-97, 25, -113); g.face = .2; g.heldM.forEach((m, i) => { m.visible = i === 2; m.scale.setScalar(1.6); }); this.v.st = 0; }
   byeStep(dt) {
     const g = this.g, b = this.bye, W = g.world, T0 = b.t += dt, C = t('bye'), at = [.8, 8.6, 17.4, 25.4]; this.light(dt); at.forEach((s, i) => { if (T0 > s && b.i < i) { b.i = i; g.ui.caption(tx([C[i], C[i], C[i]]), i === 3 ? 8 : 6.6); if (i === 2) g.sound.star(); } });
     if (T0 > 5 && T0 < 8.4) { this.pose = null; g.heldM.forEach((m) => { m.visible = false; }); this.pace = .5; if (!g.auto.home()) g.steer = { x: -95 - g.pos.x, z: -132 - g.pos.z, slow: true }; } if (T0 >= 8.4) { this.pose = 'sleep'; g.steer = null; g.pos.lerp(v3(-94.6, 24.3, -132.4), 1 - Math.exp(-dt * 1.6)); g.face = damp(g.face, g.nearA(.5), 2, dt); }
@@ -145,8 +158,13 @@ export class Life {
     if (T0 > 34.4 && !b.end) { b.end = true; this.close(); }
   }
   byeCam(dt) { const g = this.g, b = this.bye, C = g.camera, T0 = b.t, port = innerWidth < innerHeight * .9; if (b.sky) { const a = (T0 - 17) * .5; C.position.set(92 + a, 112, -36); C.lookAt(296, 160 + a * .5, -42); C.fov = port ? 58 : 40; C.updateProjectionMatrix(); g.post.focus.value.set(190, 90, .3, 0); return; } const k = smooth(5, 11, T0), z = port ? 1.3 : 1; const px = lerp(-95, -95, k), py = lerp(29, 26, k), pz = lerp(-114, -131.5, k); C.position.set(px + lerp(9, 7, k), py + lerp(9, 31, k) * z, pz + lerp(34, 21, k) * z); C.lookAt(px, py, pz); C.fov = 34; C.updateProjectionMatrix(); g.post.focus.value.set(C.position.distanceTo(v3(px, py, pz)) - 2, 9, .8, 0); }
-  close() { const g = this.g, L = this.L, S = g.S; this.picture('star', '', () => {}); S.past.push({ name: L.name, coat: L.coat, m: L.m, wheel: S.st.wheel - this.wh0 + L.wheel, seeds: S.seeds - this.sd0 + L.seeds }); g.save(); this.done = true; g.ui.fade(true); setTimeout(() => { this.ui.end(); g.ui.fade(false); }, 900); }
+  close() {
+    const g = this.g, L = this.L, S = g.S;
+    if (L.ending === 'memo') return;
+    if (!L.album.some(p => p.k === 'star')) this.picture('star', '', () => {});
+    L.ending = 'memo';
+    S.past.push({ name: L.name, coat: L.coat, m: L.m, wheel: S.st.wheel - this.wh0 + L.wheel, seeds: S.seeds - this.sd0 + L.seeds }); g.save(); this.done = true; g.ui.fade(true); setTimeout(() => { this.ui.end(); g.ui.fade(false); }, 900); }
   /** Return to the last evening and let it stay. */
-  visit() { const L = this.L; L.frozen = true; L.last = false; L.t = .14; this.bye = null; this.done = false; this.peek = false; this.g.world.lone.visible = false; this.g.S.past.pop(); this.start(); }
+  visit() { const L = this.L; delete L.ending; L.frozen = true; L.last = false; L.t = .14; this.bye = null; this.done = false; this.peek = false; this.g.world.lone.visible = false; this.g.S.past.pop(); this.start(); }
   keep() { const L = this.L, S = this.g.S; L.wheel += S.st.wheel - this.wh0; L.seeds += S.seeds - this.sd0; this.wh0 = S.st.wheel; this.sd0 = S.seeds; }
 }

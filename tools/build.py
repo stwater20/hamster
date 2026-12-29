@@ -118,7 +118,7 @@ def home(i):
 <button id="raise" disabled>{icon('heart')}<span>{H['raise_btn'][i]}</span></button>
 <button id="film" disabled>{icon('movie')}<span>{H['film_btn'][i]}</span></button>
 </div>
-</div><a class="down" href="#story">{H['down'][i]}</a>
+</div><div class="down"><a href="#story">{H['down'][i]}</a><button id="saves" type="button" hidden>{H['saves'][i]}</button></div>
 </section>
 <section class="story" id="story"><h2>{H['story_h'][i]}</h2><div><p>{H['lead'][i]}</p>{''.join(f'<p>{p}</p>' for p in H['story'][i])}</div><div class="seven" aria-hidden="true">{STAR * 7}</div></section>
 <section class="week" id="nights"><header><h2>{H['nights_h'][i]}</h2><p>{H['nights_p'][i]}</p></header><ol>{''.join(night(k) for k in range(7))}</ol></section>

@@ -2,7 +2,7 @@
 import { v3, clamp, lerp, damp, wrapAngle, smooth } from './gfx.js';
 import { t, tx } from './i18n.js';
 import { FILM } from './words.js';
-import { fresh } from './game.js';
+import { fresh } from './progress.js';
 
 /** yaw is measured from where Tanji faces; D distance, dol how far the camera drifts during the shot. */
 const SHOTS = {
@@ -40,10 +40,15 @@ export class Film {
   /** Takes over the camera while a film is running. */
   camera(dt) {
     const g = this.g, C = g.camera; if (!this.on || g.photo.on || g.mode === 'title' || g.mode === 'end' || g.life?.bye || g.life?.away || g.life?.shotNow) return false; this.narrate(dt); g.input.look[0] = g.input.look[1] = 0; const port = innerWidth < innerHeight * .9, z = g.life?.size || 1, w = g.wh.on ? g.world.wheelC : g.pos, band = Math.min(1, innerWidth / 2.35 / innerHeight), room = port ? 1.1 : 1 / Math.pow(band, .85), up = /stand|happy|eat|groom/.test(g.life?.pose || '') || g.cute || g.happy > 0 ? 2.2 : 0, ty = g.wh.on ? w.y - (port && !g.wh.loop ? g.world.wheelR * .62 : 3) : g.pos.y + (4 + up) * z, sc = this.scene(); let S = this.shot;
-    const cut = !S || g.snap || S.t > S.len || S.t > 1.6 && S.bad > .35 || S.sc !== sc && (S.t > 2.4 || sc === 'nest' || S.sc === 'nest' || S.sc === 'wheel'); if (cut) { this.tgt.set(w.x, ty, w.z); S = this.shot = this.pick(sc); S.t = 0; S.bad = 0; S.sc = sc; S.hard = true; g.snap = false; }
+    const cut = !S || g.snap || S.t > S.len || S.bad > .16 || S.sc !== sc && (S.t > 2.4 || sc === 'nest' || S.sc === 'nest' || S.sc === 'wheel'); if (cut) { this.tgt.set(w.x, ty, w.z); S = this.shot = this.pick(sc); S.t = 0; S.bad = 0; S.sc = sc; S.hard = true; g.snap = false; }
     S.t += dt; const s = S.s, e = smooth(0, 1, S.t / S.len), k = S.hard ? 1 : 1 - Math.exp(-dt * 7); this.tgt.x += (w.x - this.tgt.x) * k; this.tgt.z += (w.z - this.tgt.z) * k; this.tgt.y += (ty - this.tgt.y) * (S.hard ? 1 : 1 - Math.exp(-dt * 4)); const T = this.tgt; let fov = s.fov * (port ? 1.34 : 1), dist;
     if (s.fix) { C.position.copy(S.pos); dist = C.position.distanceTo(T); const d = T.clone().sub(S.pos).multiplyScalar(-1 / dist); S.bad = this.ray(d, dist) < dist - 2 ? S.bad + dt : 0; if (dist < 15 || dist > 150) S.bad = 9; fov = clamp(1900 / dist, 15, 40) * (port ? 1.3 : 1); if (S.hard) S.fov = fov; fov = S.fov = damp(S.fov, fov, 1.2, dt); }
     else { if (s.follow) S.yaw += wrapAngle(g.face + s.yaw - S.yaw) * (1 - Math.exp(-dt * s.follow)); if (s.spin) S.yaw += dt * s.spin; const D = (s.D + s.dol * e) * lerp(.7, 1, z) * room, d = this.dir(S.yaw, s.pit), f = Math.max(9, this.ray(d, D + 1) - 1); S.bad = f < D * .6 ? S.bad + dt : 0; S.D = S.hard ? Math.min(D, f) : damp(S.D, Math.min(D, f), f < S.D ? 14 : 2, dt); C.position.set(T.x + d.x * S.D, Math.max(1.4, T.y + d.y * S.D), T.z + d.z * S.D); dist = S.D; }
+    // Portrait close-ups need enough horizontal space for both cheeks.
+    if (port && !g.wh.on) {
+      const fit = 2 * Math.atan(7.5 * z / (dist * C.aspect)) * 180 / Math.PI;
+      fov = Math.max(fov, Math.min(fit, 72));
+    }
     S.hard = false; C.up.set(0, 1, 0); C.lookAt(T); if (Math.abs(C.fov - fov) > .02) { C.fov = fov; C.updateProjectionMatrix(); } g.post.focus.value.set(dist - 1.5, dist < 30 ? 6 : 12, dist < 30 ? 1.15 : .75, 0); return true;
   }
 }

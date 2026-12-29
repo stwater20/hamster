@@ -74,6 +74,7 @@ export class Phys {
     if (dy < -1e-5) t1 = Math.min(t1, Math.max(0, (pad - oy) / dy));
     for (const list of [this.solids, this.camOnly]) for (const s of list) {
       if (!s.on || !s.cam) continue;
+      if (Math.abs(s.x - ox) > t1 + s.rad + pad * 1.5 || Math.abs(s.z - oz) > t1 + s.rad + pad * 1.5) continue;
       let lx, lz, ldx, ldz, hx, hz;
       if (s.t === 0) { [lx, lz] = this.local(s, ox, oz); ldx = s.c * dx - s.s * dz; ldz = s.s * dx + s.c * dz; hx = s.hx + pad; hz = s.hz + pad; }
       else { lx = ox - s.x; lz = oz - s.z; ldx = dx; ldz = dz; hx = hz = s.r * .9 + pad; }
