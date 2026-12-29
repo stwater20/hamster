@@ -131,3 +131,17 @@ section.tip{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition-duration:.01ms!important}}
 .light .brand img{background:var(--night);border-radius:12px;padding:5px 4px 4px}
 :lang(ja){--round:Cubic,"Hiragino Maru Gothic ProN",sans-serif;--sans:"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif}:lang(ja) :is(h1,h2,h3,dt,summary){word-break:auto-phrase}
+
+/* The seven stars fill as each part of the scene is built. */
+#retry,#start .lamps,.load-error .intro .go button:not(#retry){display:none}
+.load-error #retry{display:flex;grid-column:1/-1;max-width:100%;padding-inline:24px}
+html:not(.nogl) #start:disabled{filter:none;gap:0;flex-direction:column;padding-block:7px 9px}
+#start:disabled>svg{display:none}
+html:not(.nogl) #start:disabled span{font-size:.86em}
+html:not(.nogl) #start:disabled .lamps{display:flex;align-items:center;justify-content:center;gap:.2em;margin-top:2px}
+#start .lamps svg{width:.6em;fill:#9e5927;opacity:.58;filter:none}
+#start .lamps .lit{opacity:1;fill:#fffbd6;filter:drop-shadow(0 1px #834014)}
+#start .lamps .now,#start .lamps:not(:has(.now)) svg:first-child{opacity:1;fill:#fff;animation:twinkle .8s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.5;transform:translateY(0) scale(.86)}to{opacity:1;transform:translateY(-2px) scale(1.18)}}
+@media(prefers-reduced-motion:reduce){#start:disabled .lamps svg{animation:none!important}}
+@media(max-width:590px){.top a{min-height:44px}.top{padding-top:max(3px,env(safe-area-inset-top))}.top .lang a{justify-content:center;min-width:40px}.lang a+a:before{margin-inline:1px 5px}}

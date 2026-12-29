@@ -17,7 +17,13 @@ const font = '"Cubic","PingFang TC","Noto Sans TC","Hiragino Sans",sans-serif';
 export class World {
   constructor(renderer, scene, quality, txt) {
     this.r = renderer; this.scene = scene; this.q = quality; this.txt = txt; this.phys = new Phys(); this.batches = new Map(); this.fade = []; this.day = 0; this.time = 0; this.seed = 1;
-    this.textures(); this.lights(); this.shell(); this.cage(); this.bed(); this.desk(); this.floorThings(); this.robot(); this.stars(); this.flush();
+  }
+  async build(stage) {
+    await stage(3);
+    this.textures(); this.lights();
+    await stage(4);
+    this.shell(); this.cage(); this.bed(); this.desk(); this.floorThings(); this.robot(); this.stars(); this.flush();
+    await stage(5);
     this.camp = new Camp(this); this.lodge();
   }
   textures() {

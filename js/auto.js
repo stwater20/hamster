@@ -10,7 +10,7 @@ const STAND = { drink: v3(-66, 26, -131), sand: v3(-57, 25, -94), wheel: v3(-134
 
 export class Auto {
   constructor(game) { this.g = game; this.nav = new Nav(game.P, (x, z, y) => (y < 1 && !(Math.abs(x + 25) < 75 && Math.abs(z) < 48) ? .6 : 0)); this.on = false; this.goal = null; this.path = null; this.held = null; this.wait = 0; this.hold = 0; this.lost = 0; this.after = null; }
-  set(v) { if (this.on === v) return; this.on = v; this.stop(); this.g.ui.say(t(v ? 'autoOn' : 'autoOff'), 3); this.g.ui.autoState(); }
+  set(v) { if (this.on === v) return; if (v && this.g.trail.active) this.g.trail.track(null); this.on = v; this.stop(); this.g.ui.say(t(v ? 'autoOn' : 'autoOff'), 3); this.g.ui.autoState(); }
   stop() { this.goal = this.path = this.after = null; this.nav.job = null; this.hold = 0; this.press(null); this.g.steer = null; this.g.input.x = this.wheeling ? 0 : this.g.input.x; this.wheeling = false; this.lost = 0; this.roam = null; }
   press(k) { if (this.held === k) return; const K = this.g.input.keys; if (this.held) K.delete(this.held); if (k) K.add(k); this.held = k; }
   /** Walk to a point; after(game) runs on arrival. */
@@ -33,7 +33,7 @@ export class Auto {
     const home = p.y > 8 && p.x < CAGE.x1; g.steer = { x: dx, z: dz, run: G.run && (home && !g.film.on || g.mat === 'rug') && d > 3, m: g.film.on && home ? .72 : 0 };
   }
   finish() { const f = this.after, G = this.goal; this.goal = this.path = this.after = null; this.lost = 0; if (f) f(this.g); else if (G?.tap) this.use(); }
-  fail() { const G = this.goal; this.goal = this.path = this.after = null; this.g.input.tapFx = 0; if (this.g.life) { this.g.life.act = null; return; } if (this.on && ++this.miss > 3) { this.miss = 0; this.set(false); this.g.ui.say(t('autoLost'), 4); } else if (G?.tap) this.wait = .1; else this.wait = .5; }
+  fail() { const G = this.goal; this.goal = this.path = this.after = null; this.g.input.tapFx = 0; if (this.g.life) { this.g.life.act = null; return; } if (this.on && ++this.miss > 3) { this.miss = 0; this.set(false); this.g.ui.say(t('autoLost'), 4); } else if (this.g.trail.active) this.g.ui.say(t('trailLost'), 4); else if (G?.tap) this.wait = .1; else this.wait = .5; }
   /** After walking to a tapped spot, do the obvious thing there once. */
   use() { const g = this.g, L = g.options(), o = L.find((q) => q.key === 'E' && !q.hold && q.id !== 'sleep'); if (o) { g.begin(o); return; } const p = g.pos, near = (s, r) => Math.hypot(p.x - s.x, p.z - s.z) < r, h = L.find((q) => q.key === 'E' && (q.id === 'drink' || q.id === 'sand' || q.id === 'stuff' && near(SPOT.bowl, 10))); if (h) { this.press('E'); this.hold = h.id === 'stuff' ? 2.2 : 2.6; } }
 

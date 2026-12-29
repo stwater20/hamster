@@ -2,6 +2,11 @@
 import { T, v3, clamp, lerp, damp, smooth, rng, merge, tint, TAU, wrapAngle, lin } from './gfx.js';
 import { SPOT, CAGE } from './world.js';
 import { FIRE, GATE, groundY } from './camp.js';
+import { restoreBadges, unlock, WHEEL_GOAL } from './achievements.js';
+import { movementYaw } from './input.js';
+import { poses } from './outfit.js';
+import { resumeChapter } from './journey.js';
+import { Trail } from './trail.js';
 import { Auto } from './auto.js';
 import { Film } from './film.js';
 import { Decor } from './decor.js';
@@ -22,17 +27,24 @@ const CEN = v3((CAGE.x0 + CAGE.x1) / 2, 0, (CAGE.z0 + CAGE.z1) / 2);
 const inCage = (p) => p.x > CAGE.x0 && p.x < CAGE.x1 && p.z < CAGE.z1 && p.y > 8;
 const inNest = (p) => Math.abs(p.x + 100) < 14.5 && p.z < -117.5 && p.z > -142 && p.y > 15 && p.y < 34;
 
-export const fresh = () => ({ v: 1, night: 0, step: 0, prog: 0, stars: [], finds: [], notes: [], seeds: 0, corn: false, done: false, coat: 'tanji', name: defaultName, days: 1, money: 0, room: {}, life: null, past: [], st: { wheel: 0, walk: 0, eat: 0, woken: 0, out: 0 }, set: { q: 'auto', music: true, sfx: true, vol: .8, sens: 1, inv: false, guide: true, hints: true, lefty: false, size: 1, buzz: true, tap: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, quiet: false } });
-export function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 1) { const f = fresh(); return { ...f, ...s, st: { ...f.st, ...s.st }, room: { ...s.room }, past: s.past || [], money: s.money ?? Math.min(3000, (s.seeds || 0) * 10 + (s.stars?.length || 0) * 300), set: { ...f.set, ...s.set } }; } } catch { /* private mode */ } return fresh(); }
+export const fresh = () => ({ v: 1, round: 1, mail: [], night: 0, step: 0, prog: 0, stars: [], badges: [], gear: {}, finds: [], notes: [], seeds: 0, corn: false, done: false, coat: 'tanji', name: defaultName, days: 1, money: 0, room: {}, life: null, past: [], st: { wheel: 0, walk: 0, eat: 0, woken: 0, out: 0 }, set: { q: 'auto', music: true, sfx: true, vol: .8, sens: 1, inv: false, guide: true, hints: true, lefty: false, size: 1, buzz: true, tap: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, quiet: false } });
+export function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 1) { const f = fresh(); const save = { ...f, ...s, st: { ...f.st, ...s.st }, room: { ...s.room }, past: s.past || [], money: s.money ?? Math.min(3000, (s.seeds || 0) * 10 + (s.stars?.length || 0) * 300), set: { ...f.set, ...s.set } }; restoreBadges(save); return save; } } catch { /* private mode */ } return fresh(); }
 
 export class Game {
   constructor({ scene, camera, world, ham, sound, ui, post, save, quality }) {
     Object.assign(this, { scene, camera, world, ham, sound, ui, post, S: save, quality }); this.P = world.phys; this.mode = 'title'; this.pos = SPOT.bowl.clone().add(v3(9, 2, 4)); this.vel = v3(); this.face = 0; this.grounded = true; this.mat = 'bedding';
     this.cheek = []; this.carry = null; this.stam = 1; this.noise = 0; this.human = 'sleep'; this.humanT = 0; this.clock = 23 * 60; this.act = null; this.actT = 0; this.actKey = null; this.footD = 0; this.idleT = 0; this.air = 0; this.fallFrom = 0; this.cute = 0; this.bump = 0; this.digSnd = 0;
     this.cam = { yaw: -.4, pit: .3, dist: 36, cur: 36, tgt: this.pos.clone(), pos: v3(), man: 0 }; this.input = { x: 0, y: 0, run: false, keys: new Set(), look: [0, 0] }; this.photo = { on: false, look: 0, blur: 1, pose: 0, fov: 34 };
-    this.wh = { on: false, th: 0, loop: false }; this.ride = 0; this.fx = []; this.makeItems(); this.makeFinds(); this.makeFx(); this.life = null; this.steer = null; this.auto = new Auto(this); this.film = ui.film = new Film(this, ui); this.decor = new Decor(world); this.decor.apply(save.room); this.restore();
+    this.wh = { on: false, th: 0, loop: false }; this.ride = 0; this.fx = []; this.makeItems(); this.makeFinds(); this.makeFx(); this.life = null; this.steer = null; this.auto = new Auto(this); this.trail = new Trail(this); this.film = ui.film = new Film(this, ui); this.decor = new Decor(world); this.decor.apply(save.room); this.restore();
   }
-  save() { if (this.film?.solo) return; this.life?.keep(); try { localStorage.setItem(KEY, JSON.stringify(this.S)); } catch { /* private mode */ } }
+  save(event) {
+    if (this.film?.solo) return;
+    this.life?.keep();
+    const earned = unlock(this.S, event);
+    try { localStorage.setItem(KEY, JSON.stringify(this.S)); } catch { /* private mode */ }
+    for (const b of earned) this.ui.award(b);
+  }
+  get byFire() { return Math.hypot(this.pos.x - FIRE.x, this.pos.z - FIRE.z) < 12 && Math.abs(this.pos.y - FIRE.y) < 7; }
 
   /* ─── things on the ground ─── */
   makeItems() {
@@ -88,15 +100,19 @@ export class Game {
     this.finds.forEach((g, i) => { g.scale.setScalar(1); if (S.finds.includes(g.id_)) { g.position.copy(W.slots[i]); g.scale.setScalar(.78); } else g.position.copy(g.home); g.visible = true; });
     W.corn.position.copy(S.corn ? v3(-88.4, 24, -121.5) : SPOT.corn); W.corn.rotation.set(S.corn ? 0 : -1.2, S.corn ? .2 : .8, 0); W.setDoor(S.done || S.night >= 2); W.progress = S.done || S.night > 4 ? 100 : 99; W.drawScreen(); W.ceilStars.forEach((m) => { m.visible = S.done; }); W.ceilLine.material.opacity = S.done ? .8 : 0; if (S.done) W.starMesh.forEach((m) => { m.visible = false; }); W.botOn = false; W.botT = 0; W.bot.position.copy(SPOT.robot); W.botSolid.x = SPOT.robot.x; W.botSolid.z = SPOT.robot.z; this.starCarried = -1; this.allCarried = false; this.syncPile(); this.showStar();
   }
-  showStar() { const n = this.S.night, st = this.step?.[0]; if (this.S.done) return; const m = this.world.starMesh[n]; if (this.S.stars.includes(n) || this.starCarried === n) return; m.fixed = false; m.visible = (n > 0 && n < 5) || (n === 0 && this.found1) || (n === 5 && st === 'star6') || n === 6; if (n === 5) m.position.set(this.world.bot.position.x + 28, 1.2, this.world.bot.position.z + 8); }
+  showStar() { const n = this.S.night, st = this.step?.[0]; if (this.S.done) return; const m = this.world.starMesh[n]; if (this.S.stars.includes(n) || this.starCarried === n) return; m.fixed = false; m.visible = st === 'star' + (n + 1) && (n > 0 || this.found1); if (n === 5) m.position.set(this.world.bot.position.x + 28, 1.2, this.world.bot.position.z + 8); }
   beginNight() {
     { const w = this.world.L.warm; w.position.set(-86, 92, -92); w.target.position.set(-92, 24, -114); w.intensity = 17000; this.world.L.fill.intensity = 1100; }
     this.pos.set(-93, 27, -111); this.face = .3; this.auto.stop(); this.world.setDay(0); this.vel.set(0, 0, 0); this.clock = 23 * 60; this.noise = 0; this.human = 'sleep'; this.wh.on = false; this.cheek = []; this.carry = null; this.act = null; this.stam = 1; this.ride = 0; for (const i of this.items) i.on = true; this.world.bedding.settle(1); this.syncItems(); const S = this.S;
-    if (!S.done) { const L = NIGHTS[S.night], names = L.map((q) => q[0]); const back = { home: 'star' + (S.night + 1), home4: 'corn', star4: 'corn', home7: 'star7', all: 'home7', bed: 'all', give: 'all', ride: 'robot', star6: 'robot', enter: 'climb', desk: 'climb', star5: 'climb', star3: 'exit', rug: 'exit', corn: 'under' }[names[S.step]]; if (back && names.includes(back)) S.step = names.indexOf(back); if (names[S.step] === 'all' && S.stars.length < 7) S.step = 0; S.prog = 0; }
-    this.found1 = false; this.dig1 = 0; this.heldM.forEach((m) => { m.visible = false; }); this.restore(); this.cam.yaw = -.19; this.cam.pit = .32; this.cam.dist = 59; this.face = .46; this.snap = true; this.leftNest = false; this.mode = 'play'; this.ui.enter(S.done ? { k: t('freeN'), t: '', i: '' } : { k: t('night', S.night + 1), ...nightText(S.night) }); this.ui.step(this); this.save();
+    if (!S.done) resumeChapter(S, NIGHTS[S.night].map(q => q[0]));
+    this.found1 = false; this.dig1 = 0; this.heldM.forEach((m) => { m.visible = false; }); this.restore(); this.cam.yaw = -.19; this.cam.pit = .32; this.cam.dist = 59; this.face = .46; this.snap = true; this.leftNest = false; this.mode = 'play'; this.trail.reset(); this.ui.enter(S.done ? { k: t('freeN'), t: t('trail'), i: t('freeHint') } : { k: (S.round === 2 ? t('run2') + ' · ' : '') + t('night', S.night + 1), ...nightText(S.night) }); this.ui.step(this); this.save();
   }
   hit(id, n = 1) { const s = this.step; if (!s || s[0] !== id) return; this.S.prog = Math.min(s[1], this.S.prog + n); if (this.S.prog >= s[1]) this.next(); else this.ui.step(this); }
-  next() { this.S.step++; this.S.prog = 0; this.sound.done(); this.ui.step(this, true); this.showStar(); this.save(); const id = this.step?.[0]; if (id === 'stuff' && this.cheek.length) this.hit('stuff', this.cheek.filter((c) => c.seed != null).length); if (id === 'all' ) this.showAll = true; }
+  next() {
+    const s = this.S;
+    s.step++;
+    if (this.step?.[0] === 'star4' && s.stars.includes(3)) s.step++;
+    s.prog = this.step?.[0] === 'home4' ? Number(s.corn) + Number(s.stars.includes(3)) : 0; this.sound.done(); this.ui.step(this, true); this.showStar(); this.save(); const id = this.step?.[0]; if (id === 'stuff' && this.cheek.length) this.hit('stuff', this.cheek.filter((c) => c.seed != null).length); if (id === 'all' ) this.showAll = true; }
   note(k) { if (this.S.notes.includes(k)) return; this.S.notes.push(k); this.sound.note(); this.ui.note(k); this.save(); }
   get load() { return this.cheek.reduce((a, c) => a + c.w, 0); }
 
@@ -104,13 +120,13 @@ export class Game {
   options() {
     const p = this.pos, S = this.S, W = this.world, o = [], near = (q, r, h = 7) => Math.hypot(p.x - q.x, p.z - q.z) < r && Math.abs(p.y - q.y) < h, add = (key, id, label, x = {}) => o.push({ key, id, label, ...x });
     if (this.wh.on) return [{ key: 'E', id: 'off', label: t('a_off') }];
-    if (near(FIRE, 12)) add('E', 'camp', t('a_camp'));
-    const st = W.starMesh[S.night]; if (!S.done && !this.life && st.visible && !st.fixed && this.starCarried < 0 && near(st.position, 7.5, 13) && !(S.night === 0 && !this.found1)) add('E', 'star', t('a_star'));
+    if (this.byFire) add('E', 'camp', t('a_camp'));
+    const st = W.starMesh[S.night]; if (this.step?.[0] === 'star' + (S.night + 1) && st.visible && !st.fixed && this.starCarried < 0 && near(st.position, 7.5, 13) && !(S.night === 0 && !this.found1)) add('E', 'star', t('a_star'));
     for (const g of this.finds) if (!S.finds.includes(g.id_) && !this.cheek.some((c) => c.find === g.id_) && near(g.position, 6.4)) { add('E', 'find', t('a_take'), { g }); break; }
-    if (!this.life && !S.corn && !this.carry && S.night >= 3 && near(W.corn.position, 9, 12)) add('E', 'corn', t('a_corn'));
+    if (this.step?.[0] === 'corn' && !S.corn && !this.carry && near(W.corn.position, 9, 12)) add('E', 'corn', t('a_corn'));
     if (this.step?.[0] === 'all' && inNest(p)) add('E', 'all', t('a_all'));
     if (this.step?.[0] === 'give' && near(SPOT.pillow, 17, 14)) add('E', 'give', t('a_give'));
-    if (near(W.enterKey, 6) && W.progress < 100) add('E', 'enter', t('a_enter'));
+    if (this.step?.[0] === 'enter' && near(W.enterKey, 6) && W.progress < 100) add('E', 'enter', t('a_enter'));
     if (Math.hypot(p.x - W.bot.position.x, p.z - W.bot.position.z) < 15 && p.y > 7 && p.y < 13 && !W.botOn && (S.done || S.night >= 5)) add('E', 'robot', t('a_robot'));
     if (near(SPOT.wheel, 11, 9)) add('E', 'wheel', t('a_wheel')); if (near(SPOT.water, 9)) add('E', 'drink', t('a_drink'), { hold: true }); if (Math.abs(p.x - SPOT.sand.x) < 14 && Math.abs(p.z - SPOT.sand.z) < 10.5 && p.y > 20 && p.y < 30) add('E', 'sand', t('a_sand'), { hold: true });
     let best = null, bd = 6.2; for (const i of this.items) { if (!i.on || Math.abs(i.p.y - p.y) > 6) continue; const fx = p.x + Math.sin(this.face) * 3.5, fz = p.z + Math.cos(this.face) * 3.5, d = Math.hypot(i.p.x - fx, i.p.z - fz); if (d < bd) { bd = d; best = i; } } if (!best && near(SPOT.bowl, 10)) best = this.items.find((i) => i.on && i.bowl) || null;
@@ -122,11 +138,12 @@ export class Game {
   }
   begin(op) {
     if (!op) return; const S = this.S, W = this.world, id = op.id; this.idleT = 0; this.cute = 0;
-    if (['drink', 'sand', 'stuff', 'eat', 'spit', 'dig'].includes(id)) { this.act = { id, key: op.key, i: op.i, t: 0, d: 0 }; if (id === 'stuff' && this.load >= CAP) { this.ui.say(t('full')); this.sound.squeak(); this.act = null; } return; }
+    if (['drink', 'sand', 'stuff', 'eat', 'spit', 'dig'].includes(id)) { this.act = { id, key: op.key, i: op.i, t: 0, d: 0 }; if (id === 'stuff' && this.load >= CAP) { (this.input.used ??= new Set()).add(op.key); this.ui.say(t('full')); this.sound.squeak(); this.act = null; } return; }
     if (id === 'camp') {
       this.stam = 1; this.happy = 2; this.sound.squeak();
       this.sparkle(FIRE.clone().add(v3(0, 6, 0)), 54);
       this.ui.say(t('rested'), 2.4);
+      this.save(this.cheek.filter(c => c.seed != null).length === CAP ? 'picnic' : 'warm');
     }
     if (id === 'star') { const m = W.starMesh[S.night]; this.starCarried = S.night; m.visible = false; this.cheek.push({ w: 1, star: S.night }); this.sparkle(m.position, 34); this.sound.star(); this.ui.star(starText(S.night), S.night + 1); this.hit('star' + (S.night + 1)); this.happy = 1.4; }
     if (id === 'find') { op.g.visible = false; this.cheek.push({ w: 1, find: op.g.id_ }); this.sound.find(); this.sparkle(op.g.position, 8); const [a, b] = findText(op.g.id_); this.ui.find(a, b); }
@@ -145,7 +162,7 @@ export class Game {
     if (a.id === 'dig') {
       if (a.d > .12) { a.d = 0; this.sound.dig(); const fx = this.pos.x + Math.sin(this.face) * 4.4, fz = this.pos.z + Math.cos(this.face) * 4.4, m = W.bedding.dig(fx, fz, 4.8, .85); this.puff(v3(this.pos.x - Math.sin(this.face) * 2, this.pos.y + 1.5, this.pos.z - Math.cos(this.face) * 2), 3, Math.random() < .5 ? '#d9cdb8' : '#b9a586', 22, 16, 1.1); this.syncItems(); const s1 = W.starMesh[0]; if (this.step?.[0] === 'star1' && !this.found1 && Math.hypot(fx - s1.position.x, fz - s1.position.z) < 9.5) { this.dig1 = (this.dig1 || 0) + 1; this.sparkle(v3(fx, W.bedding.at(fx, fz) + 1, fz), 1); if (this.dig1 > 13) { this.found1 = true; s1.visible = true; s1.position.set(fx, W.bedding.at(fx, fz) + 1.4, fz); this.sparkle(s1.position, 26); this.sound.find(); } } if (m > 1) this.dug = (this.dug || 0) + 1; if (this.dug > 6) this.note('dig'); if (m < .6 && this.dug > 12) this.note('depth'); }
     }
-    if (a.id === 'stuff') { if (a.i) this.face = this.faceTo(a.i.p, dt); if (a.t > .3) { a.t = 0; const i = a.i; if (!i?.on) { this.act = null; return; } if (this.load >= CAP) { this.ui.say(t('half')); this.note('cheek'); this.act = null; return; } i.on = false; this.syncItems(); this.cheek.push({ w: 1, seed: i.k }); this.sound.stuff(); this.hit('stuff'); if (this.load >= CAP) { this.note('cheek'); this.ui.say(t('half')); } a.i = this.options().find((o) => o.id === 'stuff')?.i; if (!a.i) this.act = null; } }
+    if (a.id === 'stuff') { if (a.i) this.face = this.faceTo(a.i.p, dt); if (a.t > .3) { a.t = 0; const i = a.i; if (!i?.on) { this.act = null; return; } if (this.load >= CAP) { this.ui.say(t('half')); this.note('cheek'); this.act = null; return; } i.on = false; this.syncItems(); this.cheek.push({ w: 1, seed: i.k }); this.sound.stuff(); this.hit('stuff'); if (this.load >= CAP) { this.note('cheek'); this.ui.say(t('half')); (this.input.used ??= new Set()).add(a.key); this.act = null; return; } a.i = this.options().find((o) => o.id === 'stuff')?.i; if (!a.i) this.act = null; } }
     if (a.id === 'eat') { if (!a.left) { if (!a.i?.on) { this.act = null; return; } a.left = 1.5; a.i.on = false; this.syncItems(); this.heldM.forEach((m, k) => { m.visible = k === a.i.k; m.scale.setScalar(1.5); m.rotation.set(1.2, 0, .3); }); this.eatK = a.i.k; } a.left -= dt; if (a.d > .1) { a.d = 0; this.sound.crunch(); if (Math.random() < .4) this.puff(this.ham.held.getWorldPosition(v3()), 1, '#dcc39a', 6, 3, .2); } this.heldM[this.eatK].scale.setScalar(Math.max(.2, a.left)); if (a.left <= .05) { this.heldM[this.eatK].visible = false; this.S.st.eat++; this.stam = 1; this.hit('eat'); if (this.S.st.eat >= 5) this.note('teeth'); a.left = 0; a.i = this.options().find((o) => o.id === 'eat')?.i; if (!a.i) this.act = null; } }
     if (a.id === 'spit') { if (a.d > .2) { a.d = 0; this.spitOne(); if (!this.cheek.length) this.act = null; } }
   }
@@ -157,7 +174,7 @@ export class Game {
   }
   sleep() { this.mode = 'sleep'; this.act = null; this.sleepT = 0; this.note('sleep'); this.save(); }
   finale() {
-    const S = this.S, W = this.world; this.mode = 'end'; this.endT = 0; this.endI = -1; this.cheek = []; this.allCarried = false; W.starMesh.forEach((m, i) => { m.visible = true; m.fixed = true; m.scale.setScalar(1); const a = i / 7 * TAU; const sx = this.pos.x - 5 + Math.cos(a) * 5, sz = this.pos.z - 9.5 + Math.sin(a) * 2.6; m.position.set(sx, W.phys.ground(sx, sz, 90, 0).y + .8, sz); m.rotation.set(-Math.PI / 2, 0, i); }); this.sound.star(); this.sparkle(this.pos, 60); this.S.step = 99; S.done = true; S.stars = [0, 1, 2, 3, 4, 5, 6]; this.note('life'); this.save(); this.ui.hud(false);
+    const S = this.S, W = this.world; this.mode = 'end'; this.endT = 0; this.endI = -1; this.cheek = []; this.allCarried = false; W.starMesh.forEach((m, i) => { m.visible = true; m.fixed = true; m.scale.setScalar(1); const a = i / 7 * TAU; const sx = this.pos.x - 5 + Math.cos(a) * 5, sz = this.pos.z - 9.5 + Math.sin(a) * 2.6; m.position.set(sx, W.phys.ground(sx, sz, 90, 0).y + .8, sz); m.rotation.set(-Math.PI / 2, 0, i); }); this.sound.star(); this.sparkle(this.pos, 60); this.S.step = 99; S.done = true; this.trail.reset(); S.stars = [0, 1, 2, 3, 4, 5, 6]; this.note('life'); this.save(); this.ui.hud(false);
   }
 
   /* ─── the human ─── */
@@ -177,7 +194,7 @@ export class Game {
   move(dt) {
     const I = this.input, W = this.world, P = this.P, p = this.pos, v = this.vel; let ix = I.x, iy = I.y, m = Math.min(1, Math.hypot(ix, iy)); const st = m < .15 ? this.steer : null; if (st) m = st.turn ? .13 : st.slow ? .4 : st.m || .93; const busy = this.act && this.act.id !== 'dig'; if (this.act && this.act.id === 'dig') m *= .35; const cam = this.cam; this.moving = m > .12;
     const runWanted = (st ? st.run : I.run || I.push) && this.stam > .02 && m > .3, load = 1 - this.load * .018, sp = m * (runWanted && !this.act ? 78 : 34) * load * (this.carry ? .85 : 1) * (this.life?.pace ?? 1); this.running = runWanted && !this.act; this.stam = clamp(this.stam + (this.running ? -dt / 11 : dt / 5));
-    let tx = 0, tz = 0; if (this.moving && !busy) { const a = st ? Math.atan2(st.x, st.z) : Math.atan2(ix, iy) + cam.yaw + Math.PI; tx = Math.sin(a) * sp; tz = Math.cos(a) * sp; const want = Math.atan2(tx, tz), d = wrapAngle(want - this.face); this.turn = damp(this.turn || 0, clamp(d * 1.2, -1, 1), 10, dt); this.face += d * (1 - Math.exp(-dt * (this.grounded ? 11 : 5))); this.idleT = 0; this.cute = 0; } else { this.turn = damp(this.turn || 0, 0, 8, dt); this.idleT += dt; }
+    let tx = 0, tz = 0; if (this.moving && !busy) { const a = st ? Math.atan2(st.x, st.z) : movementYaw(ix, iy, cam.yaw); tx = Math.sin(a) * sp; tz = Math.cos(a) * sp; const want = Math.atan2(tx, tz), d = wrapAngle(want - this.face); this.turn = damp(this.turn || 0, clamp(d * 1.2, -1, 1), 10, dt); this.face += d * (1 - Math.exp(-dt * (this.grounded ? 11 : 5))); this.idleT = 0; this.cute = 0; } else { this.turn = damp(this.turn || 0, 0, 8, dt); this.idleT += dt; }
     const k = this.grounded ? 12 : 3.2; v.x = damp(v.x, tx, k, dt); v.z = damp(v.z, tz, k, dt); v.y -= 210 * dt; const ox = p.x, oz = p.z, n = Math.max(1, Math.ceil(Math.hypot(v.x, v.y, v.z) * dt / 1.2)), h = dt / n; let landed = null;
     for (let i = 0; i < n; i++) {
       const bx = p.x, bz = p.z; p.x += v.x * h; if (P.blocked(p.x, p.z, p.y, 6)) p.x = bx; p.z += v.z * h; if (P.blocked(p.x, p.z, p.y, 6)) p.z = bz; P.resolve(p, 2.7, p.y, 6.2); const g = P.ground(p.x, p.z, p.y, this.grounded ? 2.6 : .6); p.y += v.y * h; if (v.y > 0) { const c = P.ceiling(p.x, p.z, p.y + 6); if (p.y + 6.4 > c) { p.y = c - 6.4; v.y = 0; } }
@@ -195,7 +212,9 @@ export class Game {
     const W = this.world, I = this.input, go = Math.max(Math.abs(I.x), Math.abs(I.y)) > .3 || this.life?.act?.id === 'wheel', R = W.wheelR; const max = this.life ? 5.4 * this.life.pace : I.run || I.push || this.auto.on ? 7.2 : 4.6; if (go && !this.wh.loop) { W.wheelV = damp(W.wheelV, max, .9, dt); if (Math.abs(I.x) > .3) this.wh.dir = Math.sign(I.x); } else W.wheelV = damp(W.wheelV, 0, this.wh.loop ? .7 : .55, dt); this.wh.dir ??= 1;
     if (!go && W.wheelV > 5.2 && !this.wh.loop) { this.wh.loop = true; this.sound.squeak(); } if (this.wh.loop) { this.wh.th += W.wheelV * dt; if (W.wheelV < 3 && Math.cos(this.wh.th) > .97) { this.wh.loop = false; this.wh.th = 0; } } else this.wh.th = damp(wrapAngle(this.wh.th), go ? .18 + W.wheelV * .012 : 0, 4, dt);
     const dir = this.wh.dir, th = this.wh.th * dir; const spin = W.wheelV; W.wheelA += (-dir - 1) * spin * dt; const c = W.wheelC, r = R - .3; this.pos.set(c.x + Math.sin(th) * r, c.y - Math.cos(th) * r, c.z + 1); this.wh.roll = th; this.face = damp(this.face, this.nearA(dir * Math.PI / 2), 12, dt);
-    const m = spin * R / 100 * dt * 2.2; this.S.st.wheel += m; if (go && spin > 1) this.hit('wheel', m); if (this.S.st.wheel >= 60) this.note('wheel9'); if (spin > 6.6) this.note('wheelsize'); this.footD += spin * R * dt; if (this.footD > 13) { this.footD = 0; this.sound.foot('wood', spin > 4); } this.addNoise(spin > 5 ? dt * .062 : 0); if (this.step?.[0] === 'wheel') this.ui.step(this); this.stam = 1;
+    const m = spin * R / 100 * dt * 2.2; const before = this.S.st.wheel; this.S.st.wheel += m;
+    if (before < WHEEL_GOAL && this.S.st.wheel >= WHEEL_GOAL) this.save();
+    if (go && spin > 1) this.hit('wheel', m); if (this.S.st.wheel >= 60) this.note('wheel9'); if (spin > 6.6) this.note('wheelsize'); this.footD += spin * R * dt; if (this.footD > 13) { this.footD = 0; this.sound.foot('wood', spin > 4); } this.addNoise(spin > 5 ? dt * .062 : 0); if (this.step?.[0] === 'wheel') this.ui.step(this); this.stam = 1;
   }
 
   /* ─── main tick ─── */
@@ -220,28 +239,35 @@ export class Game {
     } else if (this.mode === 'sleep') { this.sleepT += dt; act = 'sleep'; p.lerp(v3(-94.5, 24.2, -132), 1 - Math.exp(-dt * 3)); this.face = damp(this.face, this.nearA(.4), 3, dt); if (this.sleepT > 2.6 && !this.sleepF) { this.sleepF = true; this.ui.fade(true); } if (this.sleepT > 4.2) { this.sleepF = false; S.days++; if (!S.done) { S.night = Math.min(6, S.night + 1); S.step = 0; S.prog = 0; } this.ui.fade(false); this.beginNight(); } }
     else if (this.mode === 'end') this.endStep(dt);
     if (this.mode === 'play') {
-      const A = this.act?.id; if (this.photo.on) act = ['idle', 'stand', 'groom', 'eat', 'flop', 'sleep', 'happy'][this.photo.pose]; else if (this.wh.on) act = 'idle'; else if (!this.grounded && this.air > .06) act = 'air'; else if (A) act = { drink: 'drink', sand: 'roll', stuff: 'stuff', eat: 'eat', spit: 'spit', dig: 'dig' }[A]; else if (this.life?.pose && !this.moving) act = this.life.pose; else if (this.happy > 0) { this.happy -= dt; if (!this.moving) act = 'happy'; } else if (this.cute && !this.moving) act = [, 'groom', 'stand', 'flop'][this.cute]; else if (this.idleT > 9 && this.mat !== 'plastic' && !this.life) act = ['groom', 'stand', 'idle', 'flop'][Math.floor((this.idleT - 9) / 5) % 4]; if (act === 'groom' && this.cute) this.note('groom');
+      const A = this.act?.id; if (this.photo.on) act = poses[this.photo.pose]; else if (this.wh.on) act = 'idle'; else if (!this.grounded && this.air > .06) act = 'air'; else if (A) act = { drink: 'drink', sand: 'roll', stuff: 'stuff', eat: 'eat', spit: 'spit', dig: 'dig' }[A]; else if (this.life?.pose && !this.moving) act = this.life.pose; else if (this.happy > 0) { this.happy -= dt; if (!this.moving) act = 'happy'; } else if (this.cute && !this.moving) act = [, 'groom', 'stand', 'flop', 'wave', 'kiss'][this.cute]; else if (this.idleT > 9 && this.mat !== 'plastic' && !this.life) act = ['groom', 'stand', 'idle', 'flop'][Math.floor((this.idleT - 9) / 5) % 4]; if (act === 'groom' && this.cute) this.note('groom');
       const look = Math.atan2(this.camera.position.x - p.x, this.camera.position.z - p.z); ho = { speed: this.wh.on ? W.wheelV * W.wheelR * (this.wh.loop ? 0 : 1) : Math.hypot(this.vel.x, this.vel.z) * (this.moving ? 1 : .4), turn: this.turn, vy: this.vel.y, look: this.photo.on ? [clamp(wrapAngle(look - this.face), -.9, .9), clamp((this.camera.position.y - p.y - 6) / 60, -.2, .45)] : [Math.sin(W.time * .5) * .3 * clamp(this.idleT), 0], freeze: this.human === 'awake' };
     }
     const seedN = this.cheek.length; let L = 0, R = 0; this.cheek.forEach((c, i) => { i % 2 ? R++ : L++; }); const glow = this.cheek.some((c) => c.star != null) ? (this.allCarried ? 1.4 : .85) : this.mode === 'play' && S.night === 3 && !inCage(p) && !S.done && !this.life ? .8 : 0; H.setAct(act); this.bump = damp(this.bump, 0, 9, dt);
-    H.update(dt, { ...ho, cheekL: L / 3.5 * 1.05, cheekR: R / 3.5 * 1.05, bump: this.bump, glow });
+    H.update(dt, { ...ho, gear: S.gear, busy: !!this.carry || this.wh.on, cheekL: L / 3.5 * 1.05, cheekR: R / 3.5 * 1.05, bump: this.bump, glow });
     H.group.position.copy(p); H.group.rotation.set(0, this.face, 0); if (this.wh.on) { H.group.rotation.set(0, 0, 0); H.group.quaternion.setFromEuler(new T.Euler(0, 0, this.wh.roll)).multiply(new T.Quaternion().setFromAxisAngle(v3(0, 1, 0), this.face)); } else if (this.grounded && (this.src?.slope || this.src?.fn) && this.src !== W.botSolid) H.group.rotateX(this.slopeA = damp(this.slopeA || 0, this.slopePitch(), 9, dt)); else if (this.slopeA) H.group.rotateX(this.slopeA = damp(this.slopeA, 0, 9, dt)); if (act === 'roll') { H.group.rotateZ(Math.sin(W.time * 5) * 1.5); H.group.position.y += 1; } if (this.act?.id === 'dig') H.group.position.y -= .6;
     this.spriteRoll = act === 'roll' ? Math.sin(W.time * 5) * 1.5 : 0;
-    if (this.carry === 'corn') { W.corn.position.copy(H.held.getWorldPosition(v3())).add(v3(Math.sin(this.face) * 1.4, -1.8, Math.cos(this.face) * 1.4)); W.corn.rotation.set(1.2, this.face, 0); if (inNest(p)) { this.carry = null; S.corn = true; W.corn.position.set(-88.4, 24, -121.5); W.corn.rotation.set(0, .2, 0); this.note('alone'); this.sound.find(); this.hit('home4'); } }
+    if (this.carry === 'corn') { W.corn.position.copy(H.held.getWorldPosition(v3())).add(v3(Math.sin(this.face) * 1.4, -1.8, Math.cos(this.face) * 1.4)); W.corn.rotation.set(1.2, this.face, 0); if (inNest(p)) { this.carry = null; S.corn = true; W.corn.position.set(-88.4, 24, -121.5); W.corn.rotation.set(0, .2, 0); this.note('alone'); this.sound.find(); this.hit('home4'); this.save(); } }
     W.update(dt, p, this.clock); this.stepFx(dt); this.moveCam(dt); const cp = this.camera.position, inside = this.mode !== 'title' && (this.life?.peek || inNest(p) && !this.life?.wide || (p.y < 35 && Math.abs(cp.x + 100) < 21 && cp.z < -110 && cp.y > 34)); W.roofMat.opacity = damp(W.roofMat.opacity, inside ? 0 : 1, 8, dt); W.roof.visible = W.roofMat.opacity > .02;
     this.sound.tick(dt, { wheel: W.wheelV, robot: W.botV * clamp(1.4 - p.distanceTo(W.bot.position) / 260, .15, 1), rustle: this.mat === 'bedding' && this.moving && this.mode === 'play' && !this.wh.on ? 1 : 0, tense: this.human !== 'sleep', title: this.mode === 'title' });
     this.ui.frame(this, dt);
   }
   slopePitch() { const f = 3, a = this.P.ground(this.pos.x + Math.sin(this.face) * f, this.pos.z + Math.cos(this.face) * f, this.pos.y + 3, 2).y, b = this.P.ground(this.pos.x - Math.sin(this.face) * f, this.pos.z - Math.cos(this.face) * f, this.pos.y + 3, 2).y; return clamp(-Math.atan2(a - b, f * 2), -.7, .7); }
   checks(dt) {
+    this.trail.tick();
     const p = this.pos, W = this.world, S = this.S, id = this.step?.[0]; if (!inNest(p)) this.leftNest = true; else if (this.leftNest) this.note('nest'); if (!inCage(p) && p.y < 24 && p.x > -30) { this.note('cage'); if (id === 'exit' && p.y < 4) this.hit('exit'); } if (id === 'rug' && this.mat === 'rug') this.hit('rug'); if (id === 'under' && p.x > 8 && p.z > 66 && p.y < 12) this.hit('under'); if (id === 'climb' && p.y > 47 && p.x > 88 && p.z < -42) this.hit('climb'); if (id === 'desk' && p.y > 73.5) this.hit('desk'); if (id === 'bed' && p.y > 38 && p.x > 2) this.hit('bed');
     if (W.botOn && (this.src === W.botSolid) && this.grounded) { this.ride += dt; this.addNoise(dt * .012); } if (id === 'ride' && W.botLap) { W.botLap = false; if (this.ride > 12) this.hit('ride'); else { S.step--; this.ui.step(this); } this.ride = 0; this.showStar(); }
     if (id === 'star1' && !this.found1 && (this.hintT = (this.hintT || 0) - dt) < 0) { this.hintT = .5; const s = W.starMesh[0].position; this.sparkle(v3(s.x, W.bedding.at(s.x, s.z) + .6, s.z), 2); }
     if (this.idleT > 7 && this.grounded) { const q = this.moonAt(p); if (q) this.note('temp'); }
   }
   moonAt(p) { const M = W_MOON, t = (177 - p.x) / M.x, y = p.y + 4 + M.y * t, z = p.z + M.z * t; return y > 88 && y < 202 && z > -69 && z < 19; }
+  guideTarget() { return this.trail.active ? this.waypoint(this.trail.active.pos) : this.target(); }
   target() {
     const id = this.step?.[0], W = this.world, p = this.pos; if (!id) return null; let q = this.step[2]; if (id === 'enter') q = W.enterKey; if (id === 'robot') q = W.bot.position.clone().add(v3(0, 10, 0)); if (id === 'ride') return null; if (id.startsWith('star') && this.S.night === 5) q = W.starMesh[5].position; else if (id.startsWith('star')) q = W.starMesh[this.S.night].position; if (id === 'corn') q = W.corn.position; if (id === 'home4' && !this.carry && !this.S.corn) q = W.corn.position; else if (id === 'home4' && this.starCarried < 0 && !this.S.stars.includes(3)) q = W.starMesh[3].position;
+    return this.waypoint(q);
+  }
+  waypoint(q) {
+    const p = this.pos;
+    if (q.z < GATE.z && inCage(p)) return p.z < GATE.z ? q : v3(GATE.x, 25, GATE.z - 5);
     if (p.z < GATE.z - 1) return v3(GATE.x, 25, GATE.z + 5);
     const tc = inCage(q), pc = inCage(p); if (pc && !tc) return v3(-31, 27, -110); if (!pc && tc) { if (p.x > -36 && p.x < 30 && Math.abs(p.z + 110) < 8 && p.y > 1) return v3(-40, 27, -110); return p.y > 40 && p.x > 60 && p.z < -60 ? v3(40, 20, -90) : v3(28, 1, -110); }
     if (q.y > 40 && q.x > 60 && q.z < -40 && p.y < q.y - 5) { const C = [[51, 6.5, -33], [70, 13, -31], [88, 19.5, -33], [106, 26, -31], [124, 32.5, -33], [143, 39, -33], [146, 44, -58], [118, 49, -56], [99, 55.5, -72], [115, 62, -75], [127, 68.5, -82], [122, 75, -98]]; for (const c of C) if (c[1] > p.y + 1.5) return v3(c[0], c[1] + 1, c[2]); }

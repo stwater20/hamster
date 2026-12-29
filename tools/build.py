@@ -13,6 +13,11 @@ OG = ['og.jpg', 'og-en.jpg', 'og-ja.jpg']
 DAY = datetime.date.today().isoformat()
 _src = sorted(glob.glob(os.path.join(ROOT, 'js/*.js')) + glob.glob(os.path.join(ROOT, 'css/*.css')) + [os.path.join(ROOT, 'vendor/three.js')])
 V = hashlib.sha256(b''.join(open(f, 'rb').read() for f in _src)).hexdigest()[:8]  # changes with the code, so caches never mix versions
+def asset_version(name):
+    with open(os.path.join(ROOT, name), 'rb') as f:
+        return hashlib.sha256(f.read()).hexdigest()[:8]
+
+THREE = asset_version('vendor/three.js')
 MODS = ['/js/' + os.path.basename(f) for f in _src if '/js/' in f and not f.endswith('care.js')]
 IMPORTMAP = '<script type="importmap">' + json.dumps({'imports': {m: f'{m}?v={V}' for m in MODS}}, separators=(',', ':')) + '</script>\n'
 STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2H13V4H15V8H22V11H20V13H18V17H19V21H16V20H14V18H10V20H8V21H5V17H6V13H4V11H2V8H9V4H11Z"/></svg>'
@@ -97,12 +102,13 @@ def home(i):
     body = f'''{nav(i, 'home')}
 <main>
 <section id="hero">
-<picture class="poster"><source media="(max-aspect-ratio:19/20)" srcset="/img/hero-m.webp?v={V}"><img src="/img/hero.webp?v={V}" alt="" fetchpriority="high"></picture>
+<picture class="poster"><source media="(max-aspect-ratio:19/20)" srcset="/img/hero-m.webp?v={asset_version("img/hero-m.webp")}"><img src="/img/hero.webp?v={asset_version("img/hero.webp")}" alt="" fetchpriority="high"></picture>
 <canvas id="scene" tabindex="-1" aria-label="{e(X.NAME[i])}"></canvas>
 <div class="intro">
 <h1><span class="title"><span aria-hidden="true" class="rim">{X.NAME[i]}</span><span>{X.NAME[i]}</span><i aria-hidden="true"></i><i aria-hidden="true"></i></span><small>{X.SUB[i]}</small></h1>
 <div class="go">
-<button id="start" disabled>{icon('star')}<span>{H['load'][i]}</span></button>
+<button id="start" disabled aria-live="polite" aria-atomic="true">{icon('star')}<span>{H['load'][i]}</span><i class="lamps" aria-hidden="true">{STAR * 7}</i></button>
+<button id="retry" onclick="location.reload()">{H['retry'][i]}</button>
 <button id="raise" disabled>{icon('heart')}<span>{H['raise_btn'][i]}</span></button>
 <button id="film" disabled>{icon('movie')}<span>{H['film_btn'][i]}</span></button>
 </div>
@@ -124,10 +130,11 @@ def home(i):
 <section class="song" id="song"><div><h2>{H['song_h'][i]}</h2><p>{H['song_p'][i]}</p><p><a href="{X.TUBE}" target="_blank" rel="noopener">{H['song_more'][i]}</a></p></div>{songs}</section>
 </main>
 {foot(i)}'''
-    data = ld({'@context': 'https://schema.org', '@type': 'VideoGame', 'name': X.NAME[i], 'alternateName': X.SUB[i], 'description': H['desc'][i], 'url': SITE + base, 'image': f'{SITE}/{OG[i]}', 'inLanguage': LANGS[i][0], 'gamePlatform': 'Web browser', 'applicationCategory': 'Game', 'operatingSystem': 'Any', 'genre': ['Adventure', 'Simulation'], 'playMode': 'SinglePlayer', 'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'TWD'}, 'author': {'@type': 'Organization', 'name': 'sectools.tw', 'url': 'https://sectools.tw'}})
+    data = ld({'@context': 'https://schema.org', '@type': 'VideoGame', 'name': X.NAME[i] + ('：' if i != 1 else ': ') + X.SUB[i], 'alternateName': X.NAME[i], 'description': H['desc'][i], 'url': SITE + base, 'image': f'{SITE}/{OG[i]}', 'inLanguage': LANGS[i][0], 'gamePlatform': 'Web browser', 'applicationCategory': 'Game', 'operatingSystem': 'Any', 'genre': ['Adventure', 'Simulation'], 'playMode': 'SinglePlayer', 'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'TWD'}, 'author': {'@type': 'Organization', 'name': 'sectools.tw', 'url': 'https://sectools.tw'}})
     data += ld({'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q[i], 'acceptedAnswer': {'@type': 'Answer', 'text': plain(a[i])}} for q, a in H['faq']]})
-    extra = f'<link rel="stylesheet" href="/css/game.css?v={V}">\n<link rel="preload" as="script" href="/vendor/three.js?v={V}">\n' + IMPORTMAP + f'<link rel="modulepreload" href="/js/main.js?v={V}">\n' + data
-    return shell(i, '', H['title'][i], H['desc'][i], body, extra, scripts=f'<script src="/vendor/three.js?v={V}" defer></script>\n<script type="module" src="/js/main.js?v={V}"></script>\n')
+    extra = f'<link rel="stylesheet" href="/css/game.css?v={V}">\n<link rel="preload" as="script" href="/vendor/three.js?v={THREE}">\n' + IMPORTMAP + f'<link rel="modulepreload" href="/js/main.js?v={V}">\n' + data
+    fail = "document.documentElement.classList.add('load-error')"
+    return shell(i, '', H['title'][i], H['desc'][i], body, extra, scripts=f'<script src="/vendor/three.js?v={THREE}" onerror="{fail}" defer></script>\n<script type="module" src="/js/main.js?v={V}" onerror="{fail}"></script>\n')
 
 CITE = {k: n + 1 for n, (k, _, _) in enumerate(X.SOURCES)}
 def cite(s): return re.sub(r'\[(PDSA|RSPCA|Wood Green|Merck|Hauzenberger|Reebs|Wikipedia)\]', lambda m: f'<sup><a href="#s{CITE[m[1]]}" title="{m[1]}">{CITE[m[1]]}</a></sup>', s)
@@ -170,6 +177,8 @@ def guide(i):
 <section class="plainsec"><h2>{G['quiet_h'][i]}</h2><ul>{''.join(f'<li>{x}</li>' for x in G['quiet'][i])}</ul></section>
 <section class="plainsec"><h2>{G['auto_h'][i]}</h2><ul>{''.join(f'<li>{x}</li>' for x in G['auto'][i])}</ul></section>
 <section class="plainsec"><h2>{G['life_h'][i]}</h2><ul>{''.join(f'<li>{x}</li>' for x in G['life'][i])}</ul></section>
+<section class="plainsec" id="badges"><h2>{G['badges_h'][i]}</h2><p>{G['badges_p'][i]}</p></section>
+<section class="plainsec" id="mail"><h2>{G['trail_h'][i]}</h2><p>{G['trail_p'][i]}</p><p>{G['trail_p2'][i]}</p></section>
 <section class="plainsec"><h2>{G['finds_h'][i]}</h2><p>{G['finds_p'][i]}</p><table class="where"><tbody>{finds}</tbody></table></section>
 <section class="plainsec"><h2>{G['notes_h'][i]}</h2><table><thead><tr>{''.join(f'<th scope="col">{h}</th>' for h in G['notes_head'][i])}</tr></thead><tbody>{notes}</tbody></table><p><a class="btn2" href="{LANGS[i][1]}/">{X.NAV['play'][i]}</a></p></section>
 {tip(i)}

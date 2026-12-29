@@ -1,5 +1,8 @@
 // Tool icons, the seven-star shape, Tanji's face and the video button.
 const I = {
+  mail: '<path d="M2 5H22V19H2ZM3 6L12 13L21 6M3 18L9 11M21 18L15 11"/>',
+  hanger: '<path d="M9 7V5H11V4H14V5H15V8L12 10V12L21 17V19H3V17L12 12" stroke-linecap="square" stroke-linejoin="miter"/>',
+  medal: '<path d="M7 3H17V5H19V13H17V15H7V13H5V5H7ZM8 15V21L12 19L16 21V15M10 9H14M12 7V11" stroke-linecap="square" stroke-linejoin="miter"/>',
   cam: '<path d="M3 8H7V6H9V4H15V6H17V8H21V20H3ZM9 11H15V17H9ZM18 11H19" stroke-linecap="square" stroke-linejoin="miter"/>',
   book: '<path d="M4 4H18V6H20V20H4ZM8 4V20M11 9H17M11 13H15" stroke-linecap="square" stroke-linejoin="miter"/>',
   gear: '<path d="M3 7H12M18 7H21M3 17H6M12 17H21M12 4H18V10H12ZM6 14H12V20H6Z" stroke-linecap="square" stroke-linejoin="miter"/>',
@@ -25,4 +28,14 @@ export const FACE = '<canvas class="face" width="72" height="72" aria-hidden="tr
 export const MV = { song: '5Q441QbUi_I', run: 'nUQgUz_bH-8', film: '2p3z7NVtHEY' }, TUBE = 'https://www.youtube.com/@hamster-tanji';
 /** A still that turns into the YouTube player when pressed. Nothing plays or loads from YouTube's player before that. */
 export const mv = (id, label, wide) => `<button class="mv${wide ? ' wide' : ''}" type="button" data-yt="${id}"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/${id}/hqdefault.jpg"><span>${ic('play')}${label}</span></button>`;
-export function bindMv(root, onPlay) { root.addEventListener('click', (e) => { const b = e.target.closest('[data-yt]'); if (!b) return; e.preventDefault(); onPlay?.(); const f = document.createElement('iframe'); f.className = b.className; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.title = b.textContent.trim(); f.referrerPolicy = 'strict-origin-when-cross-origin'; f.src = `https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&rel=0&playsinline=1`; b.replaceWith(f); }); }
+export function bindMv(root, onPlay) {
+  // Some video IDs have no large preview. A blocked or missing thumbnail
+  // should leave a usable play button with a local image.
+  const fallback = ({ target: img }) => {
+    const id = img.parentElement?.dataset.yt;
+    if (!id || img.tagName !== 'IMG' || !img.src.startsWith('https://i.ytimg.com/') || img.naturalWidth > 120) return;
+    img.src = '/img/' + (id === MV.film ? 'film' : id === MV.run ? 'night-2' : 'sleep') + '-800.webp';
+  };
+  for (const img of root.querySelectorAll('[data-yt] img')) if (img.complete) fallback({ target: img });
+  for (const type of ['error', 'load']) root.addEventListener(type, fallback, true);
+  root.addEventListener('click', (e) => { const b = e.target.closest('[data-yt]'); if (!b) return; e.preventDefault(); onPlay?.(); const f = document.createElement('iframe'); f.className = b.className; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.title = b.textContent.trim(); f.referrerPolicy = 'strict-origin-when-cross-origin'; f.src = `https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&rel=0&playsinline=1`; b.replaceWith(f); }); }

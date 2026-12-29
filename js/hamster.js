@@ -2,6 +2,8 @@
 // including the far limbs, face markings, puffed cheeks and alternating footfalls.
 import { T, smooth, lin, canvasTex, TAU } from './gfx.js';
 
+import { mouthProp, headwear, glasses, carryProp } from './outfit.js';
+
 export const COATS = {
   tanji:  { back: '#e2b977', side: '#f6ddb0', belly: '#fffaf0', stripe: '#a67d4e' }, // a pudding hamster
   sable:  { back: '#6f5a45', side: '#a78a6a', belly: '#f6ead8', stripe: '#2b211b' },
@@ -29,7 +31,7 @@ function palette(id, age) {
   };
 }
 
-function drawFrame(ctx, p, dir, pose, beat, stride, blink, l, r, glow, snack) {
+function drawFrame(ctx, p, dir, pose, beat, stride, blink, l, r, glow, snack, hat, eyes, mouth) {
   ctx.clearRect(0, 0, 72, 72);
   ctx.save();
   ctx.translate(36, 0);
@@ -172,6 +174,8 @@ function drawFrame(ctx, p, dir, pose, beat, stride, blink, l, r, glow, snack) {
     if (!rear) oval(cx - 1, cy - 1, 9, height - 10, glow ? '#e8ffac' : p.cream);
     for (let j = 0; j < 3; j++) box(cx + s * (j + 3), cy - 7 - j % 2, 2, 3, rear ? p.gold : p.silk);
   }
+  const pen = { box, line, oval };
+  if (hat) headwear(hat, x - (side ? 2 : 0), Math.max(14, y - height + 3), beat, stride, pen);
   if (rear) {
     body();
     if (glow) star(-10, 49, 4, '#fffaaa');
@@ -197,6 +201,7 @@ function drawFrame(ctx, p, dir, pose, beat, stride, blink, l, r, glow, snack) {
       const end = x + s * (25 + (s > 0 ? right : left));
       for (const j of [-1, 1]) line(end - s * 7, y + 7 + j, end, y + 8 + j * 3, '#875145');
     }
+    if (eyes) glasses(eyes, f, y, side, front, pen);
     box(f - 2, y + 5, 5, 2, '#9e453a'); box(f - 1, y + 7, 3, 1, '#9e453a'); box(f - 1, y + 5, 3, 1, '#ffad98');
     if (nibble && beat % 2 || pose === 'happy') { oval(f, y + 10, 2, 2, ink); box(f - 1, y + 10, 3, 2, rose); }
     else { box(f, y + 8, 1, 2, outline); for (const s of [-1, 1]) { box(f + (s < 0 ? -3 : 1), y + 10, 3, 1, outline); box(f + 4 * s, y + 9, 1, 1, outline); } }
@@ -208,11 +213,27 @@ function drawFrame(ctx, p, dir, pose, beat, stride, blink, l, r, glow, snack) {
     }
     for (const s of [1, -1]) {
       if (side && s > 0 && !nibble) continue;
+      if (pose === 'wave' && s === -1) {
+        const wx = x - (side ? 3 : 17) - beat * 2, wy = y + 8 - beat * 3;
+        line(wx - 1, wy, wx + 3, y + 11, p.low, 4);
+        line(wx, wy, wx + 3, y + 10, p.cream, 2);
+        paw(wx, wy);
+        if (beat === 3) { box(wx-6,wy-3,3,1,p.cream); box(wx-4,wy-7,1,2,p.cream); }
+        continue;
+      }
       const raise = pose === 'groom' ? 12 + beat * 3 : pose === 'happy' || air ? 9 : 0;
       const dig = pose === 'dig' ? (beat % 2 ? -3 : 3) * s : 0;
       const px = nibble ? f : x + (side ? 6 : front ? 0 : 3);
       paw(px + s * (nibble ? 5 : flat ? 11 : raise ? 12 : low ? 10 : 6),
         (nibble ? y + 17 : flat ? 61 : low ? 62 : sy + 1) - raise + dig - Math.max(0, stride * s));
+    }
+    if (mouth) carryProp(mouth, f, y + 10, stride, beat, side, pen);
+    if (pose === 'kiss') {
+      oval(f, y+10, 2, 2, rose); box(f-1,y+10,3,1,ink);
+      const k = side ? f + 5 : f + 12 + beat * 2, h = y + 7 - beat * 5;
+      oval(k - 2, h, 2, 2, '#ec4562'); oval(k + 2, h, 2, 2, '#ec4562');
+      for (let j = 0; j <= 4; j++) box(k-4+j,h+1+j,9-2*j,1,'#ec4562');
+      box(k-3,h-1,2,2,'#ffcab7');
     }
   }
   ctx.restore();
@@ -220,12 +241,12 @@ function drawFrame(ctx, p, dir, pose, beat, stride, blink, l, r, glow, snack) {
 
 // Portraits use the same patterns, food capacity and ageing colours as the sprite.
 const portraits = new WeakMap();
-export function portrait(canvas, coat, age = 8, left = 0, right = 0, glow = false) {
+export function portrait(canvas, coat, age = 8, left = 0, right = 0, glow = false, gear = {}, pose = 'idle', beat = 1) {
   const month = Math.round(age * 3) / 3;
-  const key = [coat, month, left, right, glow].join(',');
+  const key = [coat, month, left, right, glow, gear.head, gear.eyes, gear.mouth, pose, beat].join(',');
   if (portraits.get(canvas) === key) return;
   drawFrame(canvas.getContext('2d'), palette(COATS[coat] ? coat : 'tanji', month),
-    0, 'idle', 1, 0, false, left * .3, right * .3, glow, -1);
+    0, pose, beat, 0, false, left * .3, right * .3, glow, -1, gear.head, gear.eyes, mouthProp(gear.mouth, pose));
   portraits.set(canvas, key);
 }
 
@@ -283,7 +304,11 @@ export class Hamster {
     this.opts = opts;
     this.t += dt;
     this.stride += dt * Math.min(6, (opts.speed || 0) / 10);
-    this.lamp.intensity = (opts.glow || 0) * (280 + Math.sin(this.t * 4) * 45);
+    this.prop = mouthProp(opts.gear?.mouth, this.act, opts.busy);
+    const lit = this.prop === 'lantern';
+    this.lamp.color.set(lit ? '#ffb048' : '#ceff87');
+    this.lamp.position.set(0, lit ? 2.3 : 5, lit ? 4.5 : 2);
+    this.lamp.intensity = lit ? 115 + Math.sin(this.t * 5) * 9 : (opts.glow || 0) * (280 + Math.sin(this.t * 4) * 45);
     this.shadow.visible = this.act !== 'air';
     this.shadow.material.opacity = this.act === 'roll' ? .32 : .88;
   }
@@ -299,7 +324,7 @@ export class Hamster {
     const beat = [0, 1, 2, 3, 2, 1][Math.floor(t * (/groom|eat|dig|stuff/.test(this.act) ? 12 : 4)) % 6];
     const blink = this.act === 'sleep' || t % 4.3 < .13 || t % 9.7 > 9.56;
     const action = (this.act === 'idle' || this.act === 'run') && o.speed > 4 && !o.freeze ? 'scurry' : this.act;
-    const args = [dir, action, beat, stride, blink, Math.round(o.cheekL * 6) / 6, Math.round(o.cheekR * 6) / 6, !!o.glow, this.held.children.findIndex(m => m.visible)];
+    const args = [dir, action, beat, stride, blink, Math.round(o.cheekL * 6) / 6, Math.round(o.cheekR * 6) / 6, !!o.glow, this.held.children.findIndex(m => m.visible), o.gear?.head, o.gear?.eyes, this.prop];
     const key = args.join(',');
     if (this.key !== key) {
       drawFrame(this.ctx, this.palette, ...args);

@@ -69,8 +69,8 @@ export class Life {
     if (k === 'feed') { if (L.bowl > 82) return n('r_feedFull'); if (L.food < 1) return this.none('food'); L.food--; L.bowl = 100; g.sound.burst(1900, 1.2, .3, .14); g.puff(v3(SPOT.bowl.x, SPOT.bowl.y + 4, SPOT.bowl.z), 5, '#dcc39a', 6, 4, .3); return n('r_feed'); }
     if (k === 'water') { L.water = 100; g.sound.sip(); return n('r_water'); }
     if (k === 'clean') { if (L.clean > 78) return n('r_cleanNo'); if (L.bed < 1) return this.none('bed'); L.bed--; L.clean = Math.min(100, L.clean + 62); g.world.bedding.settle(1); g.syncItems(); g.sound.dig(); return n('r_clean'); }
-    if (k === 'treat') { if (L.treat === L.m && !L.frozen) return n('r_treatMany'); if (this.asleep) { L.bond = Math.max(0, L.bond - 3); return n('r_wake'); } if (L.corn < 1) return this.none('corn'); L.corn--; L.treat = L.m; L.bond = Math.min(100, L.bond + 7); L.kg += 1.6; this.now('treat'); heart(6); return n('r_treat'); }
-    if (k === 'hand') { if (this.asleep) { L.bond = Math.max(0, L.bond - 6); g.sound.squeak(); return n('r_wake'); } const shy = L.bond < 14; if (L.hand !== Math.floor((L.m + L.t) * 2)) { L.hand = Math.floor((L.m + L.t) * 2); L.bond = Math.min(100, L.bond + (shy ? 3 : 6)); } if (!shy) { this.now('hand'); g.sound.squeak(); } return n(shy ? 'r_handShy' : 'r_hand'); }
+    if (k === 'treat') { if (L.treat === L.m && !L.frozen) return n('r_treatMany'); if (this.asleep) { L.bond = Math.max(0, L.bond - 3); return n('r_wake'); } if (L.corn < 1) return this.none('corn'); L.corn--; L.treat = L.m; L.bond = Math.min(100, L.bond + 7); L.kg += 1.6; this.now('treat'); heart(6); g.save(); return n('r_treat'); }
+    if (k === 'hand') { if (this.asleep) { L.bond = Math.max(0, L.bond - 6); g.sound.squeak(); return n('r_wake'); } const shy = L.bond < 14; if (L.hand !== Math.floor((L.m + L.t) * 2)) { L.hand = Math.floor((L.m + L.t) * 2); L.bond = Math.min(100, L.bond + (shy ? 3 : 6)); g.save(); } if (!shy) { this.now('hand'); g.sound.squeak(); } return n(shy ? 'r_handShy' : 'r_hand'); }
     if (k === 'vet') { this.card = 'vet'; this.ui.clinic(false); }
   }
   none(k) { this.ui.note(t('out')[k], 4); this.ui.pulse(); }

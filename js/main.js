@@ -20,12 +20,27 @@ function lights(renderer) {
 function guess(gl) {
   if (isTouch) return (navigator.deviceMemory || 4) >= 6 || /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 1 : 0; const d = gl.getExtension('WEBGL_debug_renderer_info'), n = d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : ''; if (/SwiftShader|llvmpipe|Basic Render/i.test(n)) return 0; if (/Intel/i.test(n) && !/Arc/i.test(n)) return 1; return 2;
 }
+// One star per real startup stage. Yield before each heavy batch so the
+// browser can paint the label and handle touches even on slower phones.
+const lamps = [...go.querySelectorAll('.lamps svg')];
+async function stage(n) {
+  performance.mark('tanji-stage-' + n);
+  go.querySelector('span').textContent = t('lighting')[n - 2];
+  lamps.forEach((l, i) => { l.className.baseVal = i < n - 1 ? 'lit' : i === n - 1 ? 'now' : ''; });
+  if (!document.hidden) await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+}
 async function boot() {
+  const font = document.fonts?.load('36px Cubic', '碳吉論文final倉鼠座').catch(() => {});
+  await stage(2);
   const S = load(); setNamer(() => S.name); let renderer; try { renderer = new T.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false }); if (!renderer.capabilities.isWebGL2) throw 0; } catch { document.documentElement.classList.add('nogl'); go.querySelector('span').textContent = t('nogl'); go.disabled = true; return; }
   const set = S.set.q, Q = params.has('q') ? +params.get('q') : set === 'auto' ? guess(renderer.getContext()) : +set; renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.toneMapping = T.NoToneMapping;
-  await Promise.race([document.fonts?.load('36px Cubic', '碳吉論文final倉鼠座').catch(() => {}), wait(800)]); await wait(20);
+
   const scene = new T.Scene(); scene.background = lin('#0a0f1e'); scene.fog = new T.Fog('#687698', 62, 248); const camera = new T.PerspectiveCamera(36, 1, .65, 940); scene.environment = lights(renderer); scene.environmentIntensity = .62;
-  const world = new World(renderer, scene, Q, t('world')); await wait(); const ham = new Hamster(); ham.setCoat(S.coat); scene.add(ham.group); const post = new Post(renderer, Q), sound = new Sound(), ui = new UI(); post.mOut.uniforms.uExp.value = 1.08; Object.assign(sound, { musicOn: S.set.music, sfxOn: S.set.sfx, vol: S.set.vol });
+  const world = new World(renderer, scene, Q, t('world'));
+  await world.build(stage);
+  await stage(6);
+  await Promise.race([font, wait(180)]);
+  const ham = new Hamster(); ham.setCoat(S.coat); scene.add(ham.group); const post = new Post(renderer, Q), sound = new Sound(), ui = new UI(); post.mOut.uniforms.uExp.value = 1.08; Object.assign(sound, { musicOn: S.set.music, sfxOn: S.set.sfx, vol: S.set.vol });
   const game = new Game({ scene, camera, world, ham, sound, ui, post, save: S, quality: Q }); game.renderer = renderer; ui.g = game; ui.layout(); const input = ui.input = new Input(canvas, game, ui); setNamer(() => (game.life ? game.life.L.name : game.S.name));
 
   /* resolution follows the frame rate */
@@ -38,12 +53,17 @@ async function boot() {
     if (raw < .2) { acc += raw; if (++n === 40) { const ms = acc / n * 1000; acc = n = 0; if (ms > 23 && scale > .52) { if (++slow > 1) { slow = 0; scale = Math.max(.5, scale * .84); size(); } } else slow = 0; } }
   };
   // compile every shader before the button appears, so the first step never stutters
-  world.starMesh.forEach((m) => { m.visible = true; }); renderer.compile(scene, camera); game.update(.016); draw(0); game.restore(); requestAnimationFrame(frame);
-  document.documentElement.classList.add('ready'); window.readyMs = performance.now(); const label = () => { go.querySelector('span').textContent = S.done ? t('free') : S.night || S.step ? t('cont', S.night + 1) : t('start'); }; label(); go.disabled = false; const up = $('#raise'); if (up) { if (S.life && !S.life.fresh) { const nm = S.name; S.name = S.life.name; up.querySelector('span').textContent = t('raiseCont', S.life.m); S.name = nm; } else up.querySelector('span').textContent = t('raise'); up.disabled = false; }
+  await stage(7);
+  world.starMesh.forEach(m => { m.visible = true; });
+  if (renderer.compileAsync) await renderer.compileAsync(scene, camera);
+  else renderer.compile(scene, camera);
+  game.update(.016); draw(0); game.restore(); requestAnimationFrame(frame);
+  performance.mark('tanji-ready');
+  document.documentElement.classList.add('ready'); window.readyMs = performance.now(); const label = () => { go.querySelector('span').textContent = S.done ? t('free') : S.round === 2 ? t('run2') + ' · ' + t('night', S.night + 1) : S.night || S.step ? t('cont', S.night + 1) : t('start'); }; label(); go.disabled = false; const up = $('#raise'); if (up) { if (S.life && !S.life.fresh) { const nm = S.name; S.name = S.life.name; up.querySelector('span').textContent = t('raiseCont', S.life.m); S.name = nm; } else up.querySelector('span').textContent = t('raise'); up.disabled = false; }
   const begin = (mode) => { if (ui.playing) return; scrollTo(0, 0); sound.start(); document.documentElement.classList.add('playing'); ui.playing = true; ui.fade(true); setTimeout(() => { if (mode === 'life') ui.raise(); else { if (mode === 'film') game.film.start(true); game.beginNight(true); } ui.fade(false); }, 650); canvas.focus({ preventScroll: true }); };
   go.onclick = () => begin('story'); const rs = $('#raise'); if (rs) { rs.disabled = false; rs.onclick = () => begin('life'); } const fm = $('#film'); if (fm) { fm.disabled = false; fm.onclick = () => begin('film'); }
   document.addEventListener('visibilitychange', () => { sound.suspend(document.hidden); last = performance.now(); if (document.hidden && ui.playing) { game.save(); input.clear(); } }); addEventListener('pagehide', () => game.save());
   document.querySelectorAll('[data-play]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); begin(b.dataset.play || 'story'); })); if (params.has('raise') || location.hash === '#raise') begin('life'); if (location.hash === '#film') begin('film');
   if (params.has('dev')) Object.assign(window, { game, world, ham, post, ui, input, scene, camera, renderer, T, v3, clamp, draw, info: () => ({ W, H, Q, scale }) });
 }
-boot().catch((e) => { console.error(e); go.querySelector('span').textContent = t('nogl'); });
+boot().catch((e) => { console.error(e); document.documentElement.classList.add('load-error'); });
