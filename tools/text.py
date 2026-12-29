@@ -20,7 +20,7 @@ SUB = ('碳吉的七個夜晚', 'Seven nights with Tanji', '炭吉の七つの�
 NAV = {
     'nights': ('七個晚上', 'The nights', '七つの夜'),
     'life': ('飼養模式', 'Raise one', '飼育モード'),
-    'guide': ('攻略', 'Walkthrough', '攻略'),
+    'guide': ('遊戲攻略', 'Walkthrough', '攻略'),
     'care': ('倉鼠照顧指南', 'Hamster care', '飼い方ガイド'),
     'tip': ('小額贊助', 'Support', '応援'),
     'play': ('開始玩', 'Play', 'あそぶ'),
@@ -28,13 +28,13 @@ NAV = {
 
 HOME = {
     'title': ('關燈以後：碳吉的七個夜晚｜免費 3D 倉鼠網頁遊戲', 'After Lights Out: a free 3D hamster game in your browser', '消灯のあと：炭吉の七つの夜｜無料3Dハムスターゲーム'),
-    'desc': ('布丁鼠碳吉的 3D 網頁遊戲。用七個晚上把掉下來的星星還給天花板，或接一隻倉鼠回家，上班、佈置房間、看醫生，陪牠過完一生。免費、免下載、免註冊，電腦和手機都能玩。',
-             'A 3D browser game about Tanji, a pudding hamster. Return seven fallen stars in seven nights, or bring a hamster home and share its whole life: work, decorating, vet visits and all. Free, no download, no sign-up, on desktop and phone.',
-             'プディングハムスターの炭吉が主役の3Dブラウザゲーム。七つの夜で落ちた星を天井に返すもよし、一匹おうちに迎えて、仕事、部屋づくり、病院、その一生をいっしょに過ごすもよし。無料、ダウンロードも登録も不要。'),
-    'lead': ('人一睡著，倉鼠就上班。今晚天花板掉下來一顆星星，你要去把它找回來。', 'When the human falls asleep, the hamster clocks in. Tonight a star fell off the ceiling. Go and find it.', '人が眠ると、ハムスターの仕事が始まる。今夜、天井から星がひとつ落ちた。さがしに行こう。'),
+    'desc': ('陪像素布丁鼠碳吉探索 3D 小木窩和林間營地。用七個晚上把掉下來的星星還給天花板，或接一隻倉鼠回家，上班、佈置房間、看醫生，陪牠過完一生。免費、免下載、免註冊，電腦和手機都能玩。',
+             'Explore a 3D lodge and forest camp with a tiny pixel hamster named Tanji. Return seven fallen stars in seven nights, or bring a hamster home and share its whole life: work, decorating, vet visits and all. Free, no download, no sign-up, on desktop and phone.',
+             'ドット絵のハムスター炭吉と、3Dの小屋と森のキャンプ場を探検しよう。七つの夜で落ちた星を天井に返すもよし、一匹おうちに迎えて、仕事、部屋づくり、病院、その一生をいっしょに過ごすもよし。無料、ダウンロードも登録も不要。'),
+    'lead': ('人一睡著，倉鼠就上班。關了燈，碳吉的窩後面會多出一條小路。穿過水瓶旁的木柵欄，就能到林子裡烤火。', 'When the human falls asleep, Tanji clocks in. A path appears behind the nest. Slip through the fence by the water bottle to warm up at the forest campfire.', '人が眠ると、炭吉の仕事が始まる。明かりを消すと巣の裏に小道が現れる。給水器のそばの柵を抜けると、森のたき火で暖まれる。'),
     'raise_btn': ('飼養模式', 'Raise a hamster', '飼育モード'), 'film_btn': ('電影模式', 'Movie mode', '映画モード'),
-    'load': ('正在鋪紙棉…', 'Fluffing the bedding…', '床材をふわふわにしています…'),
-    'down': ('往下看故事 ↓', 'Read the story ↓', '物語を読む ↓'),
+    'load': ('點燈中…', 'Lighting up…', '点灯中…'),
+    'down': ('故事與玩法', 'Story & controls', '物語と遊び方'),
     'story_h': ('天花板上本來有七顆星星', 'The ceiling used to have seven stars', '天井には、七つの星があった'),
     'story': (
         ['碳吉的人在寫論文。寫到很晚，關燈，躺下，看著天花板上的夜光星星慢慢數。通常數到第五顆就睡著了。',
@@ -53,7 +53,7 @@ HOME = {
         (('醒來', 'Waking up', 'めざめ'), ('喝口水，吃粒宵夜，把剩下的塞進臉頰。籠子角落的紙棉底下，好像有東西在發光。', 'A sip of water, a midnight snack, the rest into your cheeks. Something is glowing under the bedding in the corner.', '水を飲んで、夜食をひと粒。残りはほおへ。すみの床材の下で、何かが光っている。'), ('碳吉坐在紙棉上捧著宵夜，後面是牠的木頭窩', 'Tanji sitting on paper bedding with a snack, the wooden nest behind', '床材の上で夜食を持つ炭吉と木の巣')),
         (('輪子', 'The wheel', '回し車'), ('跑得正快的時候突然放手，會被輪子帶著轉一整圈。跑完去沙盆打個滾。', 'Let go at full speed and the wheel carries you all the way round. Then go roll in the sand.', '全速のときに手をはなすと、輪といっしょに一回転。走ったあとは砂場でごろごろ。'), ('碳吉在木製大滾輪裡奔跑', 'Tanji running in a big wooden wheel', '大きな木の回し車で走る炭吉')),
         (('門沒關好', 'The door was left ajar', '閉め忘れたドア'), ('第一次出門。木地板上的腳步聲很響，太吵的話人會醒。地毯是好朋友。', 'Your first trip outside. Footsteps ring out on the wooden floor, and too much noise wakes the human. The rug is your friend.', 'はじめての外。木の床では足音が響き、うるさくすると人が起きる。ラグは味方。'), ('碳吉站在木地板上，旁邊是一隻藍白拖', 'Tanji on the wooden floor beside a blue and white slipper', '木の床に立つ炭吉と青白のスリッパ')),
-        (('床底下', 'Under the bed', 'ベッドの下'), ('這裡沒有月光，靠頰囊裡的星星照路。失蹤好幾週的小玉米也在裡面。', 'No moonlight down here. You see by the star in your cheek. Corny, missing for weeks, is in here too.', '月明かりは届かない。ほおの中の星が道を照らす。何週間も行方不明のコーンちゃんもここに。'), ('床底下的碳吉，耳朵被星星的綠光照亮，後面躺著小玉米布偶', 'Tanji under the bed, ears lit green by a star, with a corn plush behind', 'ベッドの下で星の光に耳が透ける炭吉と、コーンのぬいぐるみ')),
+        (('床底下', 'Under the bed', 'ベッドの下'), ('這裡沒有月光，靠頰囊裡的星星照路。失蹤好幾週的小玉米也在裡面。', 'No moonlight down here. You see by the star in your cheek. Corny, missing for weeks, is in here too.', '月明かりは届かない。ほおの中の星が道を照らす。何週間も行方不明のコーンちゃんもここに。'), ('碳吉在床底的星光下找到小玉米布偶', 'Tanji finds a corn plush under the bed by starlight', 'ベッドの下の星明かりで、コーンのぬいぐるみを見つけた炭吉')),
         (('論文山', 'Thesis mountain', '論文の山'), ('踩著論文爬上書桌。進度條停在 99%，就差一個 Enter。', 'Climb the thesis to the desk. The progress bar is stuck at 99%. All it needs is one Enter.', '論文を踏み台にして机の上へ。進捗バーは99%で止まったまま。足りないのはEnterひとつ。'), ('碳吉在書桌上看著筆電，畫面停在 99%', 'Tanji on the desk looking at a laptop stuck at 99%', '机の上で99%のまま止まったノートPCを見る炭吉')),
         (('圓圓的怪獸', 'The round monster', 'まるい怪獣'), ('牆邊那台掃地機器人，白天吃掉了一顆星星。跳上去踩開關，站穩，讓牠載你繞房間一圈。', 'The robot vacuum by the wall ate a star today. Hop on, press the button, hold tight for one lap of the room.', '壁ぎわのロボット掃除機が、昼間に星をひとつ食べた。飛び乗ってスイッチを踏み、部屋を一周。'), ('碳吉趴在掃地機器人上繞房間', 'Tanji riding a robot vacuum across the room', 'ロボット掃除機に乗って部屋をまわる炭吉')),
         (('還給天花板', 'Back to the ceiling', '天井に返す'), ('這一晚不放截圖。', 'No screenshot for this one.', 'この夜のスクリーンショットはありません。'), ('', '', '')),
@@ -76,7 +76,7 @@ HOME = {
     'life_cta': ('接一隻回家', 'Bring one home', '一匹迎える'),
     'room_h': ('住久了，就會變成這樣', 'Live somewhere long enough', '長く住むと、こうなる'),
     'room_p': ('左右拉拉看。左邊是第一天，右邊是全部買齊以後。', 'Drag it. On the left, day one. On the right, everything you could buy.', '左右に動かしてみて。左は最初の日、右はぜんぶそろえたあと。'),
-    'room_a': ('第一天的房間，灰牆和木頭窩', 'The room on day one: grey walls, a plain wooden nest', '最初の日の部屋。灰色の壁と木の巣'),
+    'room_a': ('第一天的房間，林邊的小木窩', 'The room on day one: a little forest lodge', '最初の日の部屋。森のそばの小さな巣'),
     'room_b': ('升級後的房間，有黃色城堡、星空滾輪、串燈、月亮燈和龜背芋', 'The room fully upgraded: yellow castle, starry wheel, string lights, moon lamp, monstera', 'ぜんぶそろえた部屋。黄色いお城、星空の回し車、ストリングライト、月のランプ、モンステラ'),
     'room_l': ('比較房間升級前後', 'Compare the room before and after', '部屋の前と後をくらべる'),
     'song_h': ('寫給碳吉的歌', 'Songs for Tanji', '炭吉に贈る歌'),
@@ -143,7 +143,7 @@ HOME = {
 
 FOOT = {
     'by': ('由 <a href="https://sectools.tw">sectools.tw</a> 製作', 'Made by <a href="https://sectools.tw">sectools.tw</a>', '制作：<a href="https://sectools.tw">sectools.tw</a>'),
-    'tech': ('畫面、毛髮和音樂都由程式即時產生，使用 <a href="https://threejs.org/">Three.js</a>。字型是 Huninn 粉圓體。', 'Every model, hair and note is generated in code with <a href="https://threejs.org/">Three.js</a>. The typeface is Huninn.', 'モデルも毛並みも音楽も、<a href="https://threejs.org/">Three.js</a>を使ってプログラムで生成。書体はHuninn。'),
+    'tech': tuple(f'<a href="https://threejs.org/">Three.js</a> · <a href="https://github.com/ACh-K/Cubic-11">{name}</a> (<a href="/vendor/Cubic11.OFL.txt">OFL</a>)' for name in ['俐方體 11 號', 'Cubic 11', 'Cubic 11']),
     'src': ('原始碼', 'Source code', 'ソースコード'),
 }
 
@@ -264,13 +264,13 @@ SOURCES = [
 GUIDE = {
     'title': ('攻略：七夜流程、飼養模式與 12 件寶貝｜關燈以後', 'Walkthrough: seven nights, raising mode, 12 treasures | After Lights Out', '攻略：七つの夜、飼育モード、宝もの12個｜消灯のあと'),
     'desc': ('《關燈以後》完整攻略：每晚怎麼找星星、怎麼不吵醒人、12 件寶貝的位置，和 18 條野外筆記的解鎖方法。', 'The full walkthrough for After Lights Out: every star, how to stay quiet, all 12 treasure locations and how to unlock all 18 field notes.', '『消灯のあと』の攻略。星のありか、人を起こさないコツ、宝もの12個の場所、野外メモ18本の出し方。'),
-    'h1': ('攻略', 'Walkthrough', '攻略'),
+    'h1': ('遊戲攻略', 'Walkthrough', '攻略'),
     'lead': ('卡住了再看就好。每一晚都先收起來，點開才會看到。', 'Only for when you’re stuck. Each night stays folded until you open it.', '困ったときだけどうぞ。夜ごとにたたんであるので、開くまで見えません。'),
     'nights_h': ('每一晚怎麼過', 'Night by night', '夜ごとの流れ'),
     'nights': [
-        (['水瓶掛在後面的玻璃上，食物碗在窩的前面。', '星星在滾輪前面的角落。站到綠光旁邊按住挖，挖一會兒它就會冒出來。', '含著星星走回窩裡推出來，再睡覺。'],
-         ['The water bottle hangs on the back glass. The food bowl is in front of the nest.', 'The star is in the corner in front of the wheel. Stand by the green glow and hold dig until it pops out.', 'Carry it into the nest, empty your cheeks, then sleep.'],
-         ['水のボトルは奥のガラスに、えさ皿は巣の前にある。', '星は回し車の手前のすみ。緑の光のそばで掘りつづけると出てくる。', '巣まで運んでほおから出し、眠る。']),
+        (['水瓶在小木窩右後方，食物碗在窩前。往水瓶左邊的小徑走，可以到森林營地。靠近營火選「烤火」就能補滿體力。', '星星在滾輪前面的角落。站到綠光旁邊按住挖，挖一會兒它就會冒出來。', '含著星星走回窩裡推出來，再睡覺。'],
+         ['The water bottle is behind the lodge on the right. The bowl is out front. Follow the path left of the bottle to the forest camp. Choose “Warm up” by the fire to refill your stamina.', 'The star is in the corner in front of the wheel. Stand by the green glow and hold dig until it pops out.', 'Carry it into the nest, empty your cheeks, then sleep.'],
+         ['給水ボトルは巣の右奥、えさ皿は手前にある。ボトルの左の小道を進むと森のキャンプ場へ。たき火のそばで「火にあたる」を選ぶと体力が全回復する。', '星は回し車の手前のすみ。緑の光のそばで掘りつづけると出てくる。', '巣まで運んでほおから出し、眠る。']),
         (['跳上滾輪，按住前進。速度起來就算完成。', '去沙盆打滾，沙子裡會露出星星的一個角。'],
          ['Hop on the wheel and keep moving until you build up speed.', 'Roll in the sand bath and a point of the star will show.'],
          ['回し車に乗って前へ。しばらく走ればOK。', '砂場でころがると、星の角が出てくる。']),

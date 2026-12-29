@@ -1,6 +1,6 @@
 # 關燈以後：碳吉的七個夜晚 🐹🌙
 
-免費的 3D 倉鼠網頁遊戲，主角是布丁鼠碳吉。人一睡著，倉鼠就上班：塞頰囊、跑滾輪、爬書桌、騎掃地機器人，用七個晚上把掉下來的夜光星星還給天花板。也可以換你當那個人，接一隻倉鼠回家，陪牠過完一生。
+結合像素角色與 3D 場景的免費倉鼠網頁遊戲，主角是布丁鼠碳吉。人一睡著，倉鼠就上班：塞頰囊、跑滾輪、爬書桌、騎掃地機器人，用七個晚上把掉下來的夜光星星還給天花板。也可以換你當那個人，接一隻倉鼠回家，陪牠過完一生。
 
 **▶ 立即遊玩：<https://hamster.sectools.tw/>**　｜　🥜 [倉鼠照顧指南](https://hamster.sectools.tw/care/)　｜　📖 [攻略](https://hamster.sectools.tw/guide/)
 
@@ -11,6 +11,7 @@
 ## 有什麼
 
 - 七個晚上的主線與結局，看完可以自由探索
+- 從水瓶左邊的小徑走到森林營地，靠近營火按 E 烤火、補滿體力
 - 飼養模式：從接牠回家開始，上班、買飼料、看醫生、佈置房間，到最後的回憶錄
 - 20 種房間升級，買了就會出現在房間裡
 - 自動模式（碳吉自己玩）與電影模式（寬銀幕、運鏡、字幕）
@@ -36,11 +37,12 @@
 
 ## 技術
 
-原生 ES modules，沒有打包工具。畫面使用 [Three.js](https://threejs.org/) r187（放在 `vendor/`）。模型、毛髮、紙棉、材質和音樂都由程式即時產生，沒有外部素材。字型 Huninn 與 Zen Maru Gothic 由 Google Fonts 載入。
+原生 ES modules，沒有打包工具。畫面使用 [Three.js](https://threejs.org/) r187（放在 `vendor/`）。角色像素、木屋、草木和紙棉由程式繪製，光影與音效即時運算。選單與遊戲使用本機載入的 [俐方體 11](https://github.com/ACh-K/Cubic-11)，授權見 [SIL OFL 1.1](vendor/Cubic11.OFL.txt)。
 
 | 檔案 | 內容 |
 |---|---|
-| `js/hamster.js` | 倉鼠的身體、毛和動作 |
+| `js/hamster.js` | 72 × 72 像素的八方向倉鼠、毛色、動作與頭像 |
+| `js/camp.js` `js/timber.js` `js/woodland.js` | 林間營地、木屋、營火、風和植被 |
 | `js/world.js` `js/bed.js` | 房間、籠子、可以挖的紙棉 |
 | `js/game.js` | 七夜流程、移動、鏡頭、吵醒人的判定 |
 | `js/life.js` `js/lifeui.js` | 飼養模式的規則與畫面 |
@@ -50,7 +52,7 @@
 | `js/post.js` | 景深、光暈、環境遮蔽、調色 |
 | `js/audio.js` | 音效與搖籃曲（Web Audio） |
 | `js/i18n.js` `js/words.js` | 遊戲內文字 |
-| `tools/text.py` | 網頁文字 |
+| `tools/text.py` `tools/pixels.py` | 網頁文字與像素圖示 |
 
 `index.html`、`care/`、`guide/`、`en/`、`ja/`、`404.html`、`sitemap.xml` 都由腳本產生，**不要直接改**。修改文字後執行：
 

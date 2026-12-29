@@ -142,8 +142,37 @@ export const WINDOW = { x: 177, y0: 84, y1: 206, z0: -82, z1: 30 };
   const f = (n) => n.toFixed(4), W = WINDOW, C = T.ShaderChunk;
   C.lights_pars_begin += `
 float moonMask(vec3 vp){ vec3 p = cameraPosition - transpose(mat3(viewMatrix)) * vp; vec3 d = vec3(${f(MOON.x)}, ${f(MOON.y)}, ${f(MOON.z)});
+  if (p.z < -146.) return 1.;
   float t = (${f(W.x)} - p.x) / d.x; if (t < 0.) return 1.; vec2 q = p.yz + d.yz * t; float s = .7 + t * .009;
   float m = smoothstep(${f(W.y0 + 4)} - s, ${f(W.y0 + 4)} + s, q.x) * smoothstep(${f(W.y1 - 4)} + s, ${f(W.y1 - 4)} - s, q.x) * smoothstep(${f(W.z0 + 13)} - s, ${f(W.z0 + 13)} + s, q.y) * smoothstep(${f(W.z1 - 11)} + s, ${f(W.z1 - 11)} - s, q.y);
   m *= smoothstep(1.6 - s, 1.6 + s, abs(q.x - 152.)) * smoothstep(1.7 - s, 1.7 + s, abs(q.y + 26.)); return m; }`;
   C.lights_fragment_begin = C.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= moonMask(vViewPosition);');
 }
+function furTexture() {
+  const S = 512, H = new Float32Array(S * S), G = new Float32Array(S * S), B = new Float32Array(S * S), r = rng(5);
+  const cell = 6.4, n = Math.floor(S / cell);
+  for (let cy = 0; cy < n; cy++) for (let cx = 0; cx < n; cx++) {
+    const x = (cx + r() * .95) * S / n, y = (cy + r() * .95) * S / n, h = .5 + .5 * Math.pow(r(), .7), id = r(), R = 3.1 + r() * 2;
+    for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) {
+      const px = Math.floor(x) + i, py = Math.floor(y) + j, d = Math.hypot(px + .5 - x, py + .5 - y) / R;
+      if (d >= 1) continue;
+      const q = ((py + S) % S) * S + (px + S) % S, v = h * (1 - Math.pow(d, 1.5));
+      if (v > H[q]) { H[q] = v; G[q] = id; }
+    }
+  }
+  const blobs = Array.from({ length: 90 }, () => [r() * S, r() * S, 18 + r() * 46, r() - .5]);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    let s = 0;
+    for (const b of blobs) {
+      let dx = Math.abs(x - b[0]), dy = Math.abs(y - b[1]); dx = Math.min(dx, S - dx); dy = Math.min(dy, S - dy);
+      const q = (dx * dx + dy * dy) / (b[2] * b[2]); if (q < 4) s += b[3] * Math.exp(-q * 2);
+    }
+    B[y * S + x] = clamp(.5 + s * .55);
+  }
+  const data = new Uint8Array(S * S * 4);
+  for (let i = 0; i < S * S; i++) { data[i * 4] = H[i] * 255; data[i * 4 + 1] = G[i] * 255; data[i * 4 + 2] = B[i] * 255; data[i * 4 + 3] = 255; }
+  const t = new T.DataTexture(data, S, S);
+  t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+  return t;
+}
+let FURTEX; export const furTex = () => (FURTEX ??= furTexture());

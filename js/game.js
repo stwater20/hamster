@@ -1,6 +1,7 @@
 // Rules of the night: movement, cheeks, noise, seven chapters, collecting, photo mode.
 import { T, v3, clamp, lerp, damp, smooth, rng, merge, tint, TAU, wrapAngle, lin } from './gfx.js';
 import { SPOT, CAGE } from './world.js';
+import { FIRE, GATE, groundY } from './camp.js';
 import { Auto } from './auto.js';
 import { Film } from './film.js';
 import { Decor } from './decor.js';
@@ -18,7 +19,7 @@ const NIGHTS = [
 ];
 const FIND_AT = { coin: [58, .2, 128], usb: [162, 75.2, -104], cap: [-60, .2, 62], button: [124, .2, 118], band: [22, .2, -92], sticky: [92, 75.1, -98], eraser: [-140, .2, 24], pearl: [88, 75.6, -100], clip: [106, 26.2, -31], earbud: [-148, 4.7, 84], marble: [-118, .8, 104], receipt: [150, .2, -72] };
 const CEN = v3((CAGE.x0 + CAGE.x1) / 2, 0, (CAGE.z0 + CAGE.z1) / 2);
-const inCage = (p) => p.x > CAGE.x0 && p.x < CAGE.x1 && p.z > CAGE.z0 && p.z < CAGE.z1 && p.y > 8;
+const inCage = (p) => p.x > CAGE.x0 && p.x < CAGE.x1 && p.z < CAGE.z1 && p.y > 8;
 const inNest = (p) => Math.abs(p.x + 100) < 14.5 && p.z < -117.5 && p.z > -142 && p.y > 15 && p.y < 34;
 
 export const fresh = () => ({ v: 1, night: 0, step: 0, prog: 0, stars: [], finds: [], notes: [], seeds: 0, corn: false, done: false, coat: 'tanji', name: defaultName, days: 1, money: 0, room: {}, life: null, past: [], st: { wheel: 0, walk: 0, eat: 0, woken: 0, out: 0 }, set: { q: 'auto', music: true, sfx: true, vol: .8, sens: 1, inv: false, guide: true, hints: true, lefty: false, size: 1, buzz: true, tap: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, quiet: false } });
@@ -75,7 +76,7 @@ export class Game {
     if (this.film.on) { this.film.peek(); return; }
     if (this.mode !== 'play' || this.photo.on) return; const C = this.camera, o = C.position, d = v3(nx, ny, .5).unproject(C).sub(o).normalize();
     if (this.life) { let best = null, bd = .012; for (const [k, p] of [['hand', this.pos], ['feed', SPOT.bowl], ['water', v3(-66, 44, -142)]]) { const e = p.clone(); e.y += k === 'hand' ? 4 : 1; const q = 1 - e.sub(o).normalize().dot(d); if (q < bd * (k === 'hand' ? 1.4 : 1)) { bd = q; best = k; } } if (best) this.life.care(best); return; }
-    if (!this.S.set.tap || this.wh.on) return; const P = this.P; let hit = null; for (let t = 5; t < 420 && !hit; t += t < 90 ? 1.1 : 2.2) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; if (Math.abs(x) > 176 || Math.abs(z) > 146) break; if (y <= .2) { hit = v3(x, 0, z); break; } for (const f of P.fields) if (x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1 && y > f.bot && y < f.fn(x, z)) { hit = v3(x, f.fn(x, z), z); break; } if (hit) break; for (const s of P.solids) { if (!s.on || s.mat === 'glass' || y < s.y0 || Math.abs(x - s.x) > s.rad || Math.abs(z - s.z) > s.rad) continue; let top; if (s.t) { if (Math.hypot(x - s.x, z - s.z) > s.r) continue; top = s.y1; } else { const [a, b] = P.local(s, x, z); if (Math.abs(a) > s.hx || Math.abs(b) > s.hz) continue; top = P.topOf(s, a, b); } if (y <= top) { hit = v3(x, top - y < 5 ? top : y, z); break; } } }
+    if (!this.S.set.tap || this.wh.on) return; const P = this.P; let hit = null; for (let t = 5; t < 420 && !hit; t += t < 90 ? 1.1 : 2.2) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; if (x < P.bounds[0] || x > P.bounds[1] || z < P.bounds[2] || z > P.bounds[3]) break; if (y <= .2) { hit = v3(x, 0, z); break; } for (const f of P.fields) if (x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1 && y > f.bot && y < f.fn(x, z)) { hit = v3(x, f.fn(x, z), z); break; } if (hit) break; for (const s of P.solids) { if (!s.on || s.mat === 'glass' || y < s.y0 || Math.abs(x - s.x) > s.rad || Math.abs(z - s.z) > s.rad) continue; let top; if (s.t) { if (Math.hypot(x - s.x, z - s.z) > s.r) continue; top = s.y1; } else { const [a, b] = P.local(s, x, z); if (Math.abs(a) > s.hx || Math.abs(b) > s.hz) continue; top = P.topOf(s, a, b); } if (y <= top) { hit = v3(x, top - y < 5 ? top : y, z); break; } } }
     if (!hit) return; let spot = false; for (const [q, r] of [[SPOT.bowl, 9], [SPOT.water, 9], [SPOT.sand, 13], [SPOT.wheel, 15]]) if (Math.hypot(hit.x - q.x, hit.z - q.z) < r && hit.y > 15 && hit.y < 58) { hit.set(q.x, q.y, q === SPOT.water ? -131 : q === SPOT.wheel ? -121 : q.z); spot = true; break; } if (!spot) { const q = this.auto.nav.near(hit); hit.set(q.x, q.y, q.z); }
     if (this.auto.on) this.auto.set(false); const b = Math.hypot(hit.x - this.pos.x, hit.z - this.pos.z) > 55; this.auto.go(hit, { tol: hit.distanceTo(SPOT.bowl) < 2 ? 8.5 : 3.4, run: b, tap: true }); this.ring.position.set(hit.x, hit.y + .5, hit.z); this.ringT = 1; this.sound.ui(); this.act = null;
   }
@@ -92,7 +93,7 @@ export class Game {
     { const w = this.world.L.warm; w.position.set(-86, 92, -92); w.target.position.set(-92, 24, -114); w.intensity = 17000; this.world.L.fill.intensity = 1100; }
     this.pos.set(-93, 27, -111); this.face = .3; this.auto.stop(); this.world.setDay(0); this.vel.set(0, 0, 0); this.clock = 23 * 60; this.noise = 0; this.human = 'sleep'; this.wh.on = false; this.cheek = []; this.carry = null; this.act = null; this.stam = 1; this.ride = 0; for (const i of this.items) i.on = true; this.world.bedding.settle(1); this.syncItems(); const S = this.S;
     if (!S.done) { const L = NIGHTS[S.night], names = L.map((q) => q[0]); const back = { home: 'star' + (S.night + 1), home4: 'corn', star4: 'corn', home7: 'star7', all: 'home7', bed: 'all', give: 'all', ride: 'robot', star6: 'robot', enter: 'climb', desk: 'climb', star5: 'climb', star3: 'exit', rug: 'exit', corn: 'under' }[names[S.step]]; if (back && names.includes(back)) S.step = names.indexOf(back); if (names[S.step] === 'all' && S.stars.length < 7) S.step = 0; S.prog = 0; }
-    this.found1 = false; this.dig1 = 0; this.heldM.forEach((m) => { m.visible = false; }); this.restore(); this.cam.yaw = .5; this.cam.pit = .2; this.cam.dist = 34; this.face = .75; this.snap = true; this.leftNest = false; this.mode = 'play'; this.ui.enter(S.done ? { k: t('freeN'), t: '', i: '' } : { k: t('night', S.night + 1), ...nightText(S.night) }); this.ui.step(this); this.save();
+    this.found1 = false; this.dig1 = 0; this.heldM.forEach((m) => { m.visible = false; }); this.restore(); this.cam.yaw = -.19; this.cam.pit = .32; this.cam.dist = 59; this.face = .46; this.snap = true; this.leftNest = false; this.mode = 'play'; this.ui.enter(S.done ? { k: t('freeN'), t: '', i: '' } : { k: t('night', S.night + 1), ...nightText(S.night) }); this.ui.step(this); this.save();
   }
   hit(id, n = 1) { const s = this.step; if (!s || s[0] !== id) return; this.S.prog = Math.min(s[1], this.S.prog + n); if (this.S.prog >= s[1]) this.next(); else this.ui.step(this); }
   next() { this.S.step++; this.S.prog = 0; this.sound.done(); this.ui.step(this, true); this.showStar(); this.save(); const id = this.step?.[0]; if (id === 'stuff' && this.cheek.length) this.hit('stuff', this.cheek.filter((c) => c.seed != null).length); if (id === 'all' ) this.showAll = true; }
@@ -103,6 +104,7 @@ export class Game {
   options() {
     const p = this.pos, S = this.S, W = this.world, o = [], near = (q, r, h = 7) => Math.hypot(p.x - q.x, p.z - q.z) < r && Math.abs(p.y - q.y) < h, add = (key, id, label, x = {}) => o.push({ key, id, label, ...x });
     if (this.wh.on) return [{ key: 'E', id: 'off', label: t('a_off') }];
+    if (near(FIRE, 12)) add('E', 'camp', t('a_camp'));
     const st = W.starMesh[S.night]; if (!S.done && !this.life && st.visible && !st.fixed && this.starCarried < 0 && near(st.position, 7.5, 13) && !(S.night === 0 && !this.found1)) add('E', 'star', t('a_star'));
     for (const g of this.finds) if (!S.finds.includes(g.id_) && !this.cheek.some((c) => c.find === g.id_) && near(g.position, 6.4)) { add('E', 'find', t('a_take'), { g }); break; }
     if (!this.life && !S.corn && !this.carry && S.night >= 3 && near(W.corn.position, 9, 12)) add('E', 'corn', t('a_corn'));
@@ -121,6 +123,11 @@ export class Game {
   begin(op) {
     if (!op) return; const S = this.S, W = this.world, id = op.id; this.idleT = 0; this.cute = 0;
     if (['drink', 'sand', 'stuff', 'eat', 'spit', 'dig'].includes(id)) { this.act = { id, key: op.key, i: op.i, t: 0, d: 0 }; if (id === 'stuff' && this.load >= CAP) { this.ui.say(t('full')); this.sound.squeak(); this.act = null; } return; }
+    if (id === 'camp') {
+      this.stam = 1; this.happy = 2; this.sound.squeak();
+      this.sparkle(FIRE.clone().add(v3(0, 6, 0)), 54);
+      this.ui.say(t('rested'), 2.4);
+    }
     if (id === 'star') { const m = W.starMesh[S.night]; this.starCarried = S.night; m.visible = false; this.cheek.push({ w: 1, star: S.night }); this.sparkle(m.position, 34); this.sound.star(); this.ui.star(starText(S.night), S.night + 1); this.hit('star' + (S.night + 1)); this.happy = 1.4; }
     if (id === 'find') { op.g.visible = false; this.cheek.push({ w: 1, find: op.g.id_ }); this.sound.find(); this.sparkle(op.g.position, 8); const [a, b] = findText(op.g.id_); this.ui.find(a, b); }
     if (id === 'corn') { this.carry = 'corn'; this.sound.squeak(); this.hit('corn'); this.happy = 1.4; }
@@ -193,8 +200,19 @@ export class Game {
 
   /* ─── main tick ─── */
   update(dt) {
+    // Short steps keep steering and collision checks in sync on slow frames.
+    const steps = this.mode === 'play' ? Math.max(1, Math.ceil(dt * 30)) : 1;
+    for (let i = 0; i < steps; i++) this.tick(dt / steps);
+  }
+  tick(dt) {
     const W = this.world, S = this.S, p = this.pos, H = this.ham, I = this.input; let act = 'idle', ho = {};
-    if (this.mode === 'title') { act = ['eat', 'idle', 'groom', 'eat', 'stand'][Math.floor(W.time / 7) % 5]; p.set(-78, W.bedding.at(-78, -104), -104); W.L.warm.position.set(-46, 62, -66); W.L.warm.target.position.set(-84, 28, -108); W.L.warm.intensity = 9500; W.L.fill.intensity = 1500; this.face = damp(this.face, .5, 3, dt); if (act === 'eat') { this.heldM.forEach((m, k) => { m.visible = k === 0; m.scale.setScalar(1.5); m.rotation.set(1.2, 0, .3); }); } else this.heldM.forEach((m) => { m.visible = false; }); ho.look = [.35 * Math.sin(W.time * .4), .06]; }
+    if (this.mode === 'title') {
+      p.set(-84, groundY(-84, -204), -204);
+      this.face = this.camera.aspect < .95 ? .16 : 0;
+      act = ['idle', 'eat', 'idle', 'groom', 'idle', 'stand'][Math.floor(W.time / 4.2) % 6];
+      W.L.warm.position.set(-96, 63, -186); W.L.warm.target.position.copy(p);
+      W.L.warm.intensity = 4900; W.L.fill.intensity = 620;
+    }
     else if (this.mode === 'play' && !this.photo.on && !this.ui.blocking) {
       if (this.life) this.life.tick(dt); else this.clock += dt * .62; this.auto.step(dt); if (this.mode !== 'play') return; this.opt = this.options(); for (const o of this.opt) if (I.keys.has(o.key) && !I.used?.has(o.key) && !this.act) { if (!o.hold) (I.used ??= new Set()).add(o.key); this.begin(o); break; } if (I.used) for (const k of I.used) if (!I.keys.has(k)) I.used.delete(k);
       if (this.wh.on) this.wheelStep(dt); else { this.runAct(dt); this.move(dt); W.wheelV = damp(W.wheelV, 0, .5, dt); } if (this.life) this.ui.prompts([], null); else { this.humanStep(dt); this.checks(dt); this.ui.prompts(this.opt, this.act); }
@@ -208,6 +226,7 @@ export class Game {
     const seedN = this.cheek.length; let L = 0, R = 0; this.cheek.forEach((c, i) => { i % 2 ? R++ : L++; }); const glow = this.cheek.some((c) => c.star != null) ? (this.allCarried ? 1.4 : .85) : this.mode === 'play' && S.night === 3 && !inCage(p) && !S.done && !this.life ? .8 : 0; H.setAct(act); this.bump = damp(this.bump, 0, 9, dt);
     H.update(dt, { ...ho, cheekL: L / 3.5 * 1.05, cheekR: R / 3.5 * 1.05, bump: this.bump, glow });
     H.group.position.copy(p); H.group.rotation.set(0, this.face, 0); if (this.wh.on) { H.group.rotation.set(0, 0, 0); H.group.quaternion.setFromEuler(new T.Euler(0, 0, this.wh.roll)).multiply(new T.Quaternion().setFromAxisAngle(v3(0, 1, 0), this.face)); } else if (this.grounded && (this.src?.slope || this.src?.fn) && this.src !== W.botSolid) H.group.rotateX(this.slopeA = damp(this.slopeA || 0, this.slopePitch(), 9, dt)); else if (this.slopeA) H.group.rotateX(this.slopeA = damp(this.slopeA, 0, 9, dt)); if (act === 'roll') { H.group.rotateZ(Math.sin(W.time * 5) * 1.5); H.group.position.y += 1; } if (this.act?.id === 'dig') H.group.position.y -= .6;
+    this.spriteRoll = act === 'roll' ? Math.sin(W.time * 5) * 1.5 : 0;
     if (this.carry === 'corn') { W.corn.position.copy(H.held.getWorldPosition(v3())).add(v3(Math.sin(this.face) * 1.4, -1.8, Math.cos(this.face) * 1.4)); W.corn.rotation.set(1.2, this.face, 0); if (inNest(p)) { this.carry = null; S.corn = true; W.corn.position.set(-88.4, 24, -121.5); W.corn.rotation.set(0, .2, 0); this.note('alone'); this.sound.find(); this.hit('home4'); } }
     W.update(dt, p, this.clock); this.stepFx(dt); this.moveCam(dt); const cp = this.camera.position, inside = this.mode !== 'title' && (this.life?.peek || inNest(p) && !this.life?.wide || (p.y < 35 && Math.abs(cp.x + 100) < 21 && cp.z < -110 && cp.y > 34)); W.roofMat.opacity = damp(W.roofMat.opacity, inside ? 0 : 1, 8, dt); W.roof.visible = W.roofMat.opacity > .02;
     this.sound.tick(dt, { wheel: W.wheelV, robot: W.botV * clamp(1.4 - p.distanceTo(W.bot.position) / 260, .15, 1), rustle: this.mat === 'bedding' && this.moving && this.mode === 'play' && !this.wh.on ? 1 : 0, tense: this.human !== 'sleep', title: this.mode === 'title' });
@@ -223,20 +242,34 @@ export class Game {
   moonAt(p) { const M = W_MOON, t = (177 - p.x) / M.x, y = p.y + 4 + M.y * t, z = p.z + M.z * t; return y > 88 && y < 202 && z > -69 && z < 19; }
   target() {
     const id = this.step?.[0], W = this.world, p = this.pos; if (!id) return null; let q = this.step[2]; if (id === 'enter') q = W.enterKey; if (id === 'robot') q = W.bot.position.clone().add(v3(0, 10, 0)); if (id === 'ride') return null; if (id.startsWith('star') && this.S.night === 5) q = W.starMesh[5].position; else if (id.startsWith('star')) q = W.starMesh[this.S.night].position; if (id === 'corn') q = W.corn.position; if (id === 'home4' && !this.carry && !this.S.corn) q = W.corn.position; else if (id === 'home4' && this.starCarried < 0 && !this.S.stars.includes(3)) q = W.starMesh[3].position;
+    if (p.z < GATE.z - 1) return v3(GATE.x, 25, GATE.z + 5);
     const tc = inCage(q), pc = inCage(p); if (pc && !tc) return v3(-31, 27, -110); if (!pc && tc) { if (p.x > -36 && p.x < 30 && Math.abs(p.z + 110) < 8 && p.y > 1) return v3(-40, 27, -110); return p.y > 40 && p.x > 60 && p.z < -60 ? v3(40, 20, -90) : v3(28, 1, -110); }
     if (q.y > 40 && q.x > 60 && q.z < -40 && p.y < q.y - 5) { const C = [[51, 6.5, -33], [70, 13, -31], [88, 19.5, -33], [106, 26, -31], [124, 32.5, -33], [143, 39, -33], [146, 44, -58], [118, 49, -56], [99, 55.5, -72], [115, 62, -75], [127, 68.5, -82], [122, 75, -98]]; for (const c of C) if (c[1] > p.y + 1.5) return v3(c[0], c[1] + 1, c[2]); }
     if (q.y > 40 && q.z > 60 && p.y < 36) return p.x < -34 && p.y < 3 ? v3(-30, 8, 108) : p.y < 3 ? v3(-54, 1, 108) : v3(6, 43, 108); return q;
   }
   moveCam(dt) {
-    const c = this.cam, p = this.pos, I = this.input, C = this.camera, S = this.S.set; if (this.mode === 'title') { const t0 = this.world.time * .06, wide = innerWidth / innerHeight > 1.05, a = .62 + Math.sin(t0) * .12, d = wide ? 27 : 34; C.fov = 34; const tx = p.x + (wide ? -6.6 : 0), ty = p.y + (wide ? 4.6 : 8.6), tz = p.z; C.position.set(tx + Math.sin(a) * d, p.y + 7.5 + Math.sin(t0 * 1.3) * .8, tz + Math.cos(a) * d); C.lookAt(tx, ty, tz); C.updateProjectionMatrix(); this.focus = C.position.distanceTo(p) - 3; this.post.focus.value.set(this.focus, 5, 1.15, 0); return; }
+    const c = this.cam, p = this.pos, I = this.input, C = this.camera, S = this.S.set;
+    if (this.mode === 'title') {
+      const time = S.calm ? 0 : this.world.time;
+      const port = C.aspect < .95;
+      const distance = port ? 43 : 45;
+      C.fov = port ? 54 : 42;
+      const yaw = port ? .37 : 0;
+      C.position.set(p.x + Math.sin(yaw) * distance + 1.8 * Math.sin(time * .087),
+        p.y + (port ? 9.5 : 10.2) + .38 * Math.sin(time * .13), p.z + Math.cos(yaw) * distance);
+      C.lookAt(p.x, p.y + (port ? 6.1 : 7.2), p.z);
+      C.updateProjectionMatrix();
+      this.post.focus.value.set(distance, 15, .29, 0);
+      return;
+    }
     if (this.mode === 'end') return; if (this.film.camera(dt) || this.life?.camera(dt)) return;
     const k = S.sens * (this.photo.on ? .6 : 1); c.yaw -= I.look[0] * .0042 * k; c.pit = clamp(c.pit + I.look[1] * .0036 * k * (S.inv ? -1 : 1), this.photo.on ? -.12 : .02, 1.25); if (I.look[0] || I.look[1]) c.man = 1.6; I.look[0] = I.look[1] = 0; c.man = Math.max(0, c.man - dt); if (c.re) { const d = wrapAngle(this.face + Math.PI - c.yaw); c.yaw += d * (1 - Math.exp(-dt * 9)); c.pit = damp(c.pit, .3, 6, dt); if (Math.abs(d) < .03 || c.man || (c.re += dt) > 2) c.re = 0; }
-    if (this.moving && !c.man && !this.photo.on && !this.wh.on && this.mode === 'play') { const d = wrapAngle(this.face + Math.PI - c.yaw); if (Math.abs(d) < 2.5) c.yaw += d * (1 - Math.exp(-dt * (this.running ? 1.5 : .85))); }
+    if (this.steer && this.moving && !c.man && !this.photo.on && !this.wh.on && this.mode === 'play') { const d = wrapAngle(this.face + Math.PI - c.yaw); if (Math.abs(d) < 2.5) c.yaw += d * (1 - Math.exp(-dt * (this.running ? 1.5 : .85))); }
     if (this.wh.on && !c.man) { c.yaw = damp(c.yaw, c.yaw + wrapAngle(.35 - c.yaw), 2, dt); c.pit = damp(c.pit, .14, 2, dt); }
     const w = this.wh.on ? this.world.wheelC : p, ty = this.wh.on ? w.y - 5 : p.y + (this.photo.on ? 5 : 6.4), g = v3(w.x, ty, w.z); if (this.snap) { c.tgt.copy(g); } else { c.tgt.x = damp(c.tgt.x, g.x, 14, dt); c.tgt.z = damp(c.tgt.z, g.z, 14, dt); c.tgt.y = damp(c.tgt.y, g.y, 7, dt); }
     let D = c.dist * (this.wh.on ? 1.25 : 1) * (innerWidth < innerHeight * .8 ? 1.38 : 1); const nest = inNest(p); if (nest && !this.photo.on) { D = clamp(D, 36, 44); } this.nestP = damp(this.nestP || 0, nest && !this.photo.on ? 1 : 0, 5, dt); if (this.snap) this.nestP = nest ? 1 : 0; let pit = lerp(c.pit, Math.max(c.pit, 1.02), this.nestP); { const want = Math.min(D, 26), ray = (a) => this.P.ray(c.tgt.x, c.tgt.y, c.tgt.z, Math.sin(c.yaw) * Math.cos(a), Math.sin(a), Math.cos(c.yaw) * Math.cos(a), D); let up = 0, bf = -1; for (let k = 0; k < 7; k++) { const a = Math.min(1.45, pit + k * .2), f = ray(a); if (f > bf + 2) { bf = f; up = a - pit; } if (f >= want || a >= 1.45) break; } c.lift = this.snap ? up : damp(c.lift || 0, up, up > (c.lift || 0) ? 6 : 1.8, dt); if (!this.photo.on) pit = Math.min(1.45, pit + c.lift); } const dx = Math.sin(c.yaw) * Math.cos(pit), dy = Math.sin(pit), dz = Math.cos(c.yaw) * Math.cos(pit); const free = Math.max(9, this.P.ray(c.tgt.x, c.tgt.y, c.tgt.z, dx, dy, dz, D) - .5); c.cur = this.snap ? free : free < c.cur ? damp(c.cur, free, 22, dt) : damp(c.cur, free, 3, dt); this.snap = false;
-    C.position.set(c.tgt.x + dx * c.cur, c.tgt.y + dy * c.cur, c.tgt.z + dz * c.cur); C.lookAt(c.tgt); const fov = this.photo.on ? this.photo.fov : 42 + (this.running && !S.calm ? 4 : 0); if (Math.abs(C.fov - fov) > .05) { C.fov = damp(C.fov, fov, 6, dt); C.updateProjectionMatrix(); }
-    const f = C.position.distanceTo(p.clone().add(v3(0, 4, 0))) - 2; this.post.focus.value.set(f, this.photo.on ? 5 : 11, this.photo.on ? this.photo.blur * 1.3 : .62, damp(this.post.focus.value.w, this.human === 'awake' ? .5 : clamp(this.noise - .55) * .6, 5, dt));
+    C.position.set(c.tgt.x + dx * c.cur, c.tgt.y + dy * c.cur, c.tgt.z + dz * c.cur); C.lookAt(c.tgt); const fov = this.photo.on ? this.photo.fov : 46 + (this.running && !S.calm ? 4 : 0); if (Math.abs(C.fov - fov) > .05) { C.fov = damp(C.fov, fov, 6, dt); C.updateProjectionMatrix(); }
+    const f = C.position.distanceTo(p.clone().add(v3(0, 4, 0))) - 2; this.post.focus.value.set(f, this.photo.on ? 5 : 11, this.photo.on ? this.photo.blur * 1.3 : .35, damp(this.post.focus.value.w, this.human === 'awake' ? .5 : clamp(this.noise - .55) * .6, 5, dt));
   }
   endStep(dt) {
     const E = [[0, 4.6], [5.6, 6.6], [12.8, 5.2], [18.6, 6.4]], W = this.world, C = this.camera, T0 = this.endT += dt, L = W.L; const p = this.pos; this.face = damp(this.face, this.nearA(-2.55), 3, dt); this.ham.setAct(T0 < 2.4 ? 'spit' : 'happy'); const txt = endText();

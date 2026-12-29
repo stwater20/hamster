@@ -2,7 +2,8 @@
 import { WORDS, EVENTS } from './words.js';
 const lang = document.documentElement.lang; export const LI = lang.startsWith('ja') ? 2 : lang.startsWith('en') ? 1 : 0; export const LANG = ['zh', 'en', 'ja'][LI];
 const S = {
-  load: ['正在鋪紙棉…', 'Fluffing the bedding…', '床材をふわふわにしています…'], start: ['關燈，開始', 'Lights out', '明かりを消す'], cont: ['繼續第 {0} 夜', 'Continue night {0}', '第{0}夜のつづき'], free: ['出門逛逛', 'Go for a wander', 'おさんぽに行く'],
+  a_camp: ['烤火', 'Warm up', '火にあたる'], rested: ['火光暖暖的，體力回滿了。', 'All warmed up. Stamina restored.', 'ぽかぽか。体力が戻った。'],
+  load: ['正在鋪紙棉…', 'Fluffing the bedding…', '床材をふわふわにしています…'], start: ['開始冒險', 'Start adventure', '冒険を始める'], cont: ['繼續第 {0} 夜', 'Continue night {0}', '第{0}夜のつづき'], free: ['出門逛逛', 'Go for a wander', 'おさんぽに行く'],
   nogl: ['這台裝置的瀏覽器打不開 3D 畫面。可以換一個瀏覽器，或更新顯示卡驅動程式再試。', 'This browser cannot draw 3D. Try another browser, or update your graphics driver.', 'このブラウザでは3Dを表示できません。別のブラウザをお試しください。'],
   night: ['第 {0} 夜', 'Night {0}', '第{0}夜'], freeN: ['自由的夜晚', 'A free night', '自由な夜'], tap: ['點一下繼續', 'Tap to go on', 'タップしてつづける'],
   a_stuff: ['塞進頰囊', 'Stuff cheeks', 'ほおにつめる'], a_eat: ['吃掉', 'Eat', '食べる'], a_drink: ['喝水', 'Drink', '水を飲む'], a_wheel: ['跳上滾輪', 'Hop on the wheel', '回し車に乗る'], a_off: ['下來', 'Hop off', '降りる'], a_run: ['一直跑', 'Keep running', '走りつづける'], a_sand: ['打滾', 'Roll', 'ころがる'], a_dig: ['挖', 'Dig', '掘る'], a_star: ['含起星星', 'Pick up the star', '星をくわえる'], a_take: ['含走', 'Take it', 'くわえる'], a_empty: ['推出來', 'Empty cheeks', 'ほおから出す'], a_sleep: ['睡覺', 'Sleep', '寝る'], a_enter: ['踩 Enter', 'Step on Enter', 'Enterを踏む'], a_robot: ['踩開關', 'Step on the button', 'スイッチを踏む'], a_corn: ['叼走小玉米', 'Carry Corny', 'コーンちゃんをくわえる'], a_all: ['帶上所有星星', 'Take every star', '星をぜんぶ持つ'], a_give: ['把星星放下', 'Leave the stars', '星を置く'], a_jump: ['跳', 'Jump', 'ジャンプ'], a_cute: ['休息', 'Relax', 'くつろぐ'], a_push: ['推', 'Push', '押す'],

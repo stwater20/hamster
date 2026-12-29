@@ -5,16 +5,17 @@ sys.dont_write_bytecode = True
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import text as X
+from pixels import icon
 
 SITE = 'https://hamster.sectools.tw'
 LANGS = [('zh-Hant-TW', '', '繁中'), ('en', '/en', 'EN'), ('ja', '/ja', '日本語')]
+OG = ['og.jpg', 'og-en.jpg', 'og-ja.jpg']
 DAY = datetime.date.today().isoformat()
 _src = sorted(glob.glob(os.path.join(ROOT, 'js/*.js')) + glob.glob(os.path.join(ROOT, 'css/*.css')) + [os.path.join(ROOT, 'vendor/three.js')])
 V = hashlib.sha256(b''.join(open(f, 'rb').read() for f in _src)).hexdigest()[:8]  # changes with the code, so caches never mix versions
 MODS = ['/js/' + os.path.basename(f) for f in _src if '/js/' in f and not f.endswith('care.js')]
 IMPORTMAP = '<script type="importmap">' + json.dumps({'imports': {m: f'{m}?v={V}' for m in MODS}}, separators=(',', ':')) + '</script>\n'
-FONTS = ['https://fonts.googleapis.com/css2?family=Huninn&display=swap'] * 2 + ['https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500&amp;display=swap']
-STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.8 6 6.5.8-4.8 4.5 1.300 6.500L12 17.200l-5.800 3.200 1.300-6.500L2.700 9.400l6.500-.8z" stroke-linejoin="round"/></svg>'
+STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2H13V4H15V8H22V11H20V13H18V17H19V21H16V20H14V18H10V20H8V21H5V17H6V13H4V11H2V8H9V4H11Z"/></svg>'
 
 def game_text():
     """Reads the treasure and note text straight from the game, so both always agree."""
@@ -36,9 +37,10 @@ def pic(name, alt, sizes, cls='', lazy=True):
 def nav(i, page, light=False):
     base = LANGS[i][1]; home = base + '/'; tail = {'home': '', 'care': 'care/', 'guide': 'guide/'}[page]; N = X.NAV
     a = lambda href, key, cls='': f'<a{f" class={cls}" if cls else ""} href="{href}"' + (' aria-current="page"' if key == page else '') + f'>{N[key][i]}</a>'
-    first = a('#nights', 'nights', 'w') + a('#life', 'life', 'w') if page == 'home' else ''
     langs = ''.join(f'<a href="{p}/{tail}" lang="{c}" hreflang="{c}"' + (' aria-current="true"' if k == i else '') + f'>{n}</a>' for k, (c, p, n) in enumerate(LANGS))
-    return f'<header class="top{" light" if light else ""}"><a class="brand" href="{home}"><img src="/icon.svg" width="38" height="38" alt="">{X.NAME[i]}</a><nav>{first}{a(home + "guide/", "guide", "w")}{a(home + "care/", "care", "w")}{a(("" if page == "home" else home) + "#tip", "tip", "w")}<span class="lang">{langs}</span></nav></header>'
+    if page == 'home':
+        return f'<header class="top"><nav><a href="{home}guide/">{icon("book")}{N["guide"][i]}</a><a href="{home}care/">{icon("leaf")}{N["care"][i]}</a><a href="#tip">{icon("heart")}{N["tip"][i]}</a></nav><span class="lang">{langs}</span></header>'
+    return f'<header class="top{" light" if light else ""}"><a class="brand" href="{home}"><img src="/icon.svg?v={V}" width="38" height="38" alt="">{X.NAME[i]}</a><nav>{a(home + "guide/", "guide", "w")}{a(home + "care/", "care", "w")}{a(("" if page == "home" else home) + "#tip", "tip", "w")}<span class="lang">{langs}</span></nav></header>'
 
 def foot(i):
     h = LANGS[i][1] + '/'
@@ -49,7 +51,7 @@ def tip(i):
     return f'''<section class="tip" id="tip"><div class="tape">{pic('cheeks', '', '(max-width:760px) 88vw, 480px')}</div><div><h2>{H['tip_h'][i]}</h2>{''.join(f'<p>{p}</p>' for p in H['tip'][i])}<p class="acts2"><a class="treat" href="{X.KOFI}" target="_blank" rel="noopener">{H['tip_btn'][i]}</a></p><p class="also"><a href="{X.SUPPORT}" target="_blank" rel="noopener">{H['tip_more'][i]}</a><a href="{X.LINE}" target="_blank" rel="noopener">{H['tip_line'][i]}</a></p></div></section>'''
 
 def shell(i, path, title, desc, body, extra='', cls='', scripts='', noindex=False):
-    lang, base, _ = LANGS[i]; url = f'{SITE}{base}/{path}'; og = ['og.jpg', 'og-en.jpg', 'og-ja.jpg'][i]
+    lang, base, _ = LANGS[i]; url = f'{SITE}{base}/{path}'; og = OG[i]
     alt = ''.join(f'<link rel="alternate" hreflang="{c}" href="{SITE}{p}/{path}">' for c, p, _ in LANGS) + f'<link rel="alternate" hreflang="x-default" href="{SITE}/{path}">'
     meta = '<meta name="robots" content="noindex">' if noindex else f'<link rel="canonical" href="{url}">{alt}'
     return f'''<!doctype html>
@@ -60,11 +62,11 @@ def shell(i, path, title, desc, body, extra='', cls='', scripts='', noindex=Fals
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 {meta}
-<meta name="theme-color" content="{'#f7f1e4' if 'paper' in cls else '#0b1122'}">
+<meta name="theme-color" content="{'#fff1d5' if 'paper' in cls else '#101421'}">
 <meta property="og:type" content="website"><meta property="og:site_name" content="{e(X.NAME[i])}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{SITE}/{og}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="{['zh_TW', 'en_US', 'ja_JP'][i]}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="{FONTS[i]}">
+<link rel="icon" href="/icon.svg?v={V}" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v={V}"><link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/vendor/Cubic_11.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/site.css?v={V}">
 {extra}</head>
 <body>
@@ -76,7 +78,7 @@ def shell(i, path, title, desc, body, extra='', cls='', scripts='', noindex=Fals
 def ld(o): return f'<script type="application/ld+json">{json.dumps(o, ensure_ascii=False)}</script>\n'
 
 def home(i):
-    H = X.HOME; base = LANGS[i][1] + '/'; P = ['', '-en', '-ja'][i]
+    H = X.HOME; base = LANGS[i][1] + '/'
     def night(k):
         (t, d, a) = H['nights'][k]; no = H['nightno'][i].format(k + 1)
         if k == 6: return f'<li class="n7">{STAR}<h3><small>{no}</small>{t[i]}</h3><p>{d[i]}</p><button class="again" data-play>{X.NAV["play"][i]}</button></li>'
@@ -94,8 +96,19 @@ def home(i):
     faq = ''.join(f'<details><summary>{q[i]}</summary><p>{a[i]}</p></details>' for q, a in H['faq'])
     body = f'''{nav(i, 'home')}
 <main>
-<section id="hero"><picture class="poster"><source media="(max-aspect-ratio:21/20)" srcset="/img/hero-m{P}.webp"><img src="/img/hero{P}.webp" alt="" fetchpriority="high"></picture><canvas id="scene" tabindex="-1" aria-label="{e(X.NAME[i])}"></canvas><div class="intro"><h1>{X.NAME[i]}<small>{X.SUB[i]}</small></h1><p>{H['lead'][i]}</p><div class="go"><button id="start" disabled>{H['load'][i]}</button><button id="raise" disabled>{H['raise_btn'][i]}</button><button id="film" disabled>{H['film_btn'][i]}</button></div></div><a class="down" href="#story">{H['down'][i]}</a></section>
-<section class="story" id="story"><h2>{H['story_h'][i]}</h2><div>{''.join(f'<p>{p}</p>' for p in H['story'][i])}</div><div class="seven" aria-hidden="true">{STAR * 7}</div></section>
+<section id="hero">
+<picture class="poster"><source media="(max-aspect-ratio:19/20)" srcset="/img/hero-m.webp?v={V}"><img src="/img/hero.webp?v={V}" alt="" fetchpriority="high"></picture>
+<canvas id="scene" tabindex="-1" aria-label="{e(X.NAME[i])}"></canvas>
+<div class="intro">
+<h1><span class="title"><span aria-hidden="true" class="rim">{X.NAME[i]}</span><span>{X.NAME[i]}</span><i aria-hidden="true"></i><i aria-hidden="true"></i></span><small>{X.SUB[i]}</small></h1>
+<div class="go">
+<button id="start" disabled>{icon('star')}<span>{H['load'][i]}</span></button>
+<button id="raise" disabled>{icon('heart')}<span>{H['raise_btn'][i]}</span></button>
+<button id="film" disabled>{icon('movie')}<span>{H['film_btn'][i]}</span></button>
+</div>
+</div><a class="down" href="#story">{H['down'][i]}</a>
+</section>
+<section class="story" id="story"><h2>{H['story_h'][i]}</h2><div><p>{H['lead'][i]}</p>{''.join(f'<p>{p}</p>' for p in H['story'][i])}</div><div class="seven" aria-hidden="true">{STAR * 7}</div></section>
 <section class="week" id="nights"><header><h2>{H['nights_h'][i]}</h2><p>{H['nights_p'][i]}</p></header><ol>{''.join(night(k) for k in range(7))}</ol></section>
 <section class="reel"><div class="wide"><img src="/img/film-800.webp" srcset="/img/film-800.webp 800w, /img/film.webp 1600w" sizes="100vw" width="1600" height="680" alt="{e(H['film_alt'][i])}" loading="lazy" decoding="async"></div><div class="cap2"><h2>{H['film_h'][i]}</h2><p>{H['film_p'][i]}</p><button class="again ghost" data-play="film">{H['film_btn'][i]}</button></div></section>
 <div class="dawn"><p>{H['dawn'][i]}</p></div>
@@ -111,7 +124,7 @@ def home(i):
 <section class="song" id="song"><div><h2>{H['song_h'][i]}</h2><p>{H['song_p'][i]}</p><p><a href="{X.TUBE}" target="_blank" rel="noopener">{H['song_more'][i]}</a></p></div>{songs}</section>
 </main>
 {foot(i)}'''
-    data = ld({'@context': 'https://schema.org', '@type': 'VideoGame', 'name': X.NAME[i], 'alternateName': X.SUB[i], 'description': H['desc'][i], 'url': SITE + base, 'image': f'{SITE}/og.jpg', 'inLanguage': LANGS[i][0], 'gamePlatform': 'Web browser', 'applicationCategory': 'Game', 'operatingSystem': 'Any', 'genre': ['Adventure', 'Simulation'], 'playMode': 'SinglePlayer', 'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'TWD'}, 'author': {'@type': 'Organization', 'name': 'sectools.tw', 'url': 'https://sectools.tw'}})
+    data = ld({'@context': 'https://schema.org', '@type': 'VideoGame', 'name': X.NAME[i], 'alternateName': X.SUB[i], 'description': H['desc'][i], 'url': SITE + base, 'image': f'{SITE}/{OG[i]}', 'inLanguage': LANGS[i][0], 'gamePlatform': 'Web browser', 'applicationCategory': 'Game', 'operatingSystem': 'Any', 'genre': ['Adventure', 'Simulation'], 'playMode': 'SinglePlayer', 'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'TWD'}, 'author': {'@type': 'Organization', 'name': 'sectools.tw', 'url': 'https://sectools.tw'}})
     data += ld({'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q[i], 'acceptedAnswer': {'@type': 'Answer', 'text': plain(a[i])}} for q, a in H['faq']]})
     extra = f'<link rel="stylesheet" href="/css/game.css?v={V}">\n<link rel="preload" as="script" href="/vendor/three.js?v={V}">\n' + IMPORTMAP + f'<link rel="modulepreload" href="/js/main.js?v={V}">\n' + data
     return shell(i, '', H['title'][i], H['desc'][i], body, extra, scripts=f'<script src="/vendor/three.js?v={V}" defer></script>\n<script type="module" src="/js/main.js?v={V}"></script>\n')
@@ -170,6 +183,7 @@ def write(path, s):
 for i, (_, base, _) in enumerate(LANGS):
     d = base.lstrip('/'); d = d + '/' if d else ''
     write(d + 'index.html', home(i)); write(d + 'care/index.html', care(i)); write(d + 'guide/index.html', guide(i))
+write('icon.svg', icon('hamster').replace('aria-hidden="true"', 'xmlns="http://www.w3.org/2000/svg"') + '\n')
 E4 = X.E404
 write('404.html', shell(0, '404.html', E4['title'][0], E4['p'][0], f'<main class="lost">{pic("sleep", "", "100vw", "", False)}<div><h1>{E4["h1"][0]}</h1><p>{E4["p"][0]}</p><p><a class="btn2" href="/">{E4["a"][0]}</a></p><p lang="en">{E4["h1"][1]}. <a href="/en/">{E4["a"][1]}</a></p><p lang="ja">{E4["h1"][2]}。<a href="/ja/">{E4["a"][2]}</a></p></div></main>', noindex=True))
 urls = ''
@@ -179,4 +193,4 @@ for path, pr in (('', '1.0'), ('care/', '0.8'), ('guide/', '0.6')):
 write('sitemap.xml', f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n{urls}</urlset>\n')
 write('robots.txt', f'User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n')
 write('CNAME', 'hamster.sectools.tw')
-write('manifest.webmanifest', json.dumps({'name': '關燈以後：碳吉的七個夜晚', 'short_name': '關燈以後', 'start_url': '/', 'display': 'fullscreen', 'background_color': '#0b1122', 'theme_color': '#0b1122', 'lang': 'zh-Hant-TW', 'icons': [{'src': '/icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': '/icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any maskable'}]}, ensure_ascii=False, indent=1) + '\n')
+write('manifest.webmanifest', json.dumps({'name': '關燈以後：碳吉的七個夜晚', 'short_name': '關燈以後', 'start_url': '/', 'display': 'fullscreen', 'background_color': '#101421', 'theme_color': '#101421', 'lang': 'zh-Hant-TW', 'icons': [{'src': '/icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': '/icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any maskable'}]}, ensure_ascii=False, indent=1) + '\n')

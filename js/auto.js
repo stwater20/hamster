@@ -50,7 +50,11 @@ export class Auto {
     const want = DOES[id], o = has(want); if (o && !o.quiet && (want !== 'wheel' || !g.wh.on)) return hold(o); if (want === 'spit' || want === 'sleep' || want === 'all') { if (this.home()) return; const q = this.aim(); return go(p.y > 40 && q ? q : STAND.nest, { tol: 3.4, run: true }); }
     const q = STAND[id] && (this.inCage() || id === 'give' && p.y > 36) ? STAND[id] : this.aim(); if (!q) { this.wait = .4; return; }
     if (this.arrived(q, 3.2)) { this.nudge = (this.nudge || 0) + dt; if (this.nudge > 1.2) { this.nudge = 0; const a = Math.random() * 6.28; go(v3(q.x + Math.cos(a) * 6, q.y, q.z + Math.sin(a) * 6), { tol: 3 }); } else g.steer = { x: Math.sin(g.face), z: Math.cos(g.face), slow: true }; return; }
-    go(q, { tol: { eat: 8.5, stuff: 8.5, enter: 3.5, robot: 8, corn: 7 }[id] || (star ? 5 : 3), run: true });
+    // Cross a doorway before applying the interaction radius of the final prop.
+    // At walking speed a wide radius can stop Tanji on the wrong side of the gate.
+    const crossing = p.z < CAGE.z0 || (this.inCage() && q.x >= CAGE.x1);
+    const tol = { eat: 8.5, stuff: 8.5, enter: 3.5, robot: 8, corn: 7 }[id] || (star ? 5 : 3);
+    go(q, { tol: crossing ? 2.6 : tol, run: true });
   }
   /** The story's next waypoint, brought down to whatever is under it. */
   aim() { const g = this.g, q = g.target(); return q && v3(q.x, g.P.ground(q.x, q.z, q.y + 1).y, q.z); }

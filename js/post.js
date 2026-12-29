@@ -45,24 +45,24 @@ export class Post {
     this.mUp = mk({ t: { value: null }, tB: { value: null }, uPx: px() }, `uniform sampler2D t, tB; uniform vec2 uPx;
       void main(){ vec3 c = texture2D(t, vUv).rgb * 4.; for (int i = 0; i < 4; i++){ vec2 o = vec2(i & 1, i >> 1) * 2. - 1.; c += texture2D(t, vUv + o * uPx).rgb + texture2D(t, vUv + (i < 2 ? vec2(o.x, 0.) : vec2(0., float(i) * 2. - 5.)) * uPx).rgb * 2.; } gl_FragColor = vec4(c / 16. * 1.02 + texture2D(tB, vUv).rgb, 1.); }`);
     this.mOut = mk({
-      tMain: { value: this.main.texture }, tDof: { value: this.dofB.texture }, tBloom: { value: null }, tAO: { value: this.ao.texture }, uPx: px(), uPxH: px(), uTime: { value: 0 }, uExp: { value: 1 }, uBloom: { value: .16 },
-      uAO: { value: 1 }, uFx: { value: new T.Vector4(0, 0, 0, 1) }, uLook: { value: 0 }, uSat: { value: 1 }, uFocus: this.focus,
+      tMain: { value: this.main.texture }, tDof: { value: this.dofB.texture }, tBloom: { value: null }, tAO: { value: this.ao.texture }, uPx: px(), uPxH: px(), uTime: { value: 0 }, uExp: { value: 1 }, uBloom: { value: .127 },
+      uAO: { value: 1 }, uFx: { value: new T.Vector4(0, 0, 0, 1) }, uLook: { value: 0 }, uSat: { value: 1.13 }, uFocus: this.focus,
     }, `uniform sampler2D tMain, tDof, tBloom, tAO; uniform vec2 uPx, uPxH; uniform float uTime, uExp, uBloom, uAO, uSat; uniform vec4 uFx, uFocus; uniform int uLook;
       float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       vec3 aces(vec3 v){ v = mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777) * v; vec3 a = v * (v + .0245786) - .000090537, b = v * (.983729 * v + .4329510) + .238081; v = a / b; return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602) * v, 0., 1.); }
       void main(){ vec2 d = vUv - .5; float r2 = dot(d, d);
         vec3 c = texture2D(tMain, vUv).rgb; float s = 0.; for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) s += texture2D(tAO, vUv + (vec2(x, y) - 1.5) * uPxH).r; c *= mix(1., s / 16., uAO);
-        vec4 b = texture2D(tDof, vUv) * .4; for (int i = 0; i < 4; i++) b += texture2D(tDof, vUv + (vec2(i & 1, i >> 1) - .5) * uPxH * 3.4) * .15; 
+        vec4 b = texture2D(tDof, vUv) * .4; for (int i = 0; i < 4; i++) b += texture2D(tDof, vUv + (vec2(i & 1, i >> 1) - .5) * uPxH * 2.1) * .15;
         c = mix(c, b.rgb, smoothstep(.04, .22, b.a) * step(.001, uFocus.z));
-        c += texture2D(tBloom, vUv).rgb * uBloom; c *= uExp;
+        c += min(texture2D(tBloom, vUv).rgb, vec3(5.)) * uBloom * mix(.31, .92, smoothstep(.025, .44, max(c.r, c.b))); c *= uExp;
         c *= mix(1., smoothstep(.95, .12, r2 * 1.55), .55 + uFocus.w * .4); c = mix(c, c * vec3(1.25, .82, .7), uFocus.w * smoothstep(.05, .5, r2));
-        c = aces(c * 1.35);
+        c = aces(c * 1.31);
         float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, uSat);
         if (uLook == 0) c = mix(c, c * vec3(.94, .985, 1.09) + vec3(.004, .006, .016), 1. - smoothstep(0., .45, l));
         else if (uLook == 1) { c = pow(c, vec3(.92)); c *= vec3(1.1, 1., .84); c += vec3(.03, .018, .0); }
         else if (uLook == 2) { c = vec3(pow(l, .95)) * vec3(1.02, 1., .96); }
         else { c = mix(vec3(l), c, .72); c = c * .88 + vec3(.05, .055, .075); c *= vec3(1., .985, 1.02); }
-        c = pow(max(c, 0.), vec3(1. / 2.2)); c += (h(gl_FragCoord.xy + fract(uTime) * 91.7) - .5) * .022;
+        c = pow(max(c, 0.), vec3(1. / 2.2)); c += (h(gl_FragCoord.xy + fract(uTime) * 91.7) - .5) * .012;
         c = mix(c, vec3(.027, .035, .06), uFx.x); gl_FragColor = vec4(c, 1.); }`);
     this.black = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.black.needsUpdate = true;
     this.mAO.uniforms.uPx.value.set(1, 1);
