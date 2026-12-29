@@ -117,13 +117,26 @@ export class Game {
   note(k) { if (this.S.notes.includes(k)) return; this.S.notes.push(k); this.sound.note(); this.ui.note(k); this.save(); }
   get load() { return this.cheek.reduce((a, c) => a + c.w, 0); }
 
+  // The roof overhang extends past the area that counts as a nest delivery.
+  get underRoof() {
+    const p = this.pos;
+    return Math.abs(p.x - SPOT.nest.x) < 18 && p.z < -113 && p.z > -145 && p.y > 15 && p.y < 35;
+  }
+  get full() { return this.load >= CAP; }
+  get unloadFirst() {
+    const id = this.step?.[0];
+    if (!this.cheek.length || this.allCarried) return false;
+    return id === 'all' || id === 'sleep' || (id === 'stuff' || id?.startsWith('star')) && this.full;
+  }
+  get refill() { return this.step?.[0] === 'stash' && !this.cheek.length; }
+
   /* ─── what can be done here ─── */
   options() {
     const p = this.pos, S = this.S, W = this.world, o = [], near = (q, r, h = 7) => Math.hypot(p.x - q.x, p.z - q.z) < r && Math.abs(p.y - q.y) < h, add = (key, id, label, x = {}) => o.push({ key, id, label, ...x });
     if (this.wh.on) return [{ key: 'E', id: 'off', label: t('a_off') }];
     if (this.byFire) add('E', 'camp', t('a_camp'));
     const st = W.starMesh[S.night]; if (this.step?.[0] === 'star' + (S.night + 1) && st.visible && !st.fixed && this.starCarried < 0 && near(st.position, 7.5, 13) && !(S.night === 0 && !this.found1)) add('E', 'star', t('a_star'));
-    for (const g of this.finds) if (!S.finds.includes(g.id_) && !this.cheek.some((c) => c.find === g.id_) && near(g.position, 6.4)) { add('E', 'find', t('a_take'), { g }); break; }
+    if (!this.allCarried) for (const g of this.finds) if (!S.finds.includes(g.id_) && !this.cheek.some((c) => c.find === g.id_) && near(g.position, 6.4)) { add('E', 'find', t('a_take'), { g }); break; }
     if (this.step?.[0] === 'corn' && !S.corn && !this.carry && near(W.corn.position, 9, 12)) add('E', 'corn', t('a_corn'));
     if (this.step?.[0] === 'all' && inNest(p)) add('E', 'all', t('a_all'));
     if (this.step?.[0] === 'give' && near(SPOT.pillow, 17, 14)) add('E', 'give', t('a_give'));
@@ -131,7 +144,7 @@ export class Game {
     if (Math.hypot(p.x - W.bot.position.x, p.z - W.bot.position.z) < 15 && p.y > 7 && p.y < 13 && !W.botOn && (S.done || S.night >= 5)) add('E', 'robot', t('a_robot'));
     if (near(SPOT.wheel, 11, 9)) add('E', 'wheel', t('a_wheel')); if (near(SPOT.water, 9)) add('E', 'drink', t('a_drink'), { hold: true }); if (Math.abs(p.x - SPOT.sand.x) < 14 && Math.abs(p.z - SPOT.sand.z) < 10.5 && p.y > 20 && p.y < 30) add('E', 'sand', t('a_sand'), { hold: true });
     let best = null, bd = 6.2; for (const i of this.items) { if (!i.on || Math.abs(i.p.y - p.y) > 6) continue; const fx = p.x + Math.sin(this.face) * 3.5, fz = p.z + Math.cos(this.face) * 3.5, d = Math.hypot(i.p.x - fx, i.p.z - fz); if (d < bd) { bd = d; best = i; } } if (!best && near(SPOT.bowl, 10)) best = this.items.find((i) => i.on && i.bowl) || null;
-    if (best) { add('E', 'stuff', t('a_stuff'), { i: best, hold: true }); add('R', 'eat', t('a_eat'), { i: best, hold: true }); }
+    if (best) { if (!this.allCarried) add('E', 'stuff', t('a_stuff'), { i: best, hold: true }); add('R', 'eat', t('a_eat'), { i: best, hold: true }); }
     if ((this.step?.[0] === 'sleep' || S.done && !this.life) && inNest(p) && !this.cheek.length) add('E', 'sleep', t('a_sleep'));
     if (this.cheek.length && (inNest(p) || this.load >= CAP) && !this.allCarried) add('Q', 'spit', t('a_empty'), { hold: true }); else if (this.cheek.length && !this.allCarried) add('Q', 'spit', t('a_empty'), { hold: true, quiet: true });
     if (this.mat === 'bedding' && this.grounded) add('F', 'dig', t('a_dig'), { hold: true, quiet: this.step?.[0] !== 'star1' || Math.hypot(p.x - SPOT.star1.x, p.z - SPOT.star1.z) > 14 });
@@ -139,6 +152,11 @@ export class Game {
   }
   begin(op) {
     if (!op) return; const S = this.S, W = this.world, id = op.id; this.idleT = 0; this.cute = 0;
+    if ((id === 'star' || id === 'find') && this.full || id === 'all' && this.cheek.length) {
+      this.ui.say(t(id === 'all' ? 'emptyFirst' : 'full'));
+      this.sound.squeak();
+      return;
+    }
     if (['drink', 'sand', 'stuff', 'eat', 'spit', 'dig'].includes(id)) { this.act = { id, key: op.key, i: op.i, t: 0, d: 0 }; if (id === 'stuff' && this.load >= CAP) { (this.input.used ??= new Set()).add(op.key); this.ui.say(t('full')); this.sound.squeak(); this.act = null; } return; }
     if (id === 'camp') {
       this.stam = 1; this.happy = 2; this.sound.squeak();
@@ -149,7 +167,7 @@ export class Game {
     if (id === 'star') { const m = W.starMesh[S.night]; this.starCarried = S.night; m.visible = false; this.cheek.push({ w: 1, star: S.night }); this.sparkle(m.position, 34); this.sound.star(); this.ui.star(starText(S.night), S.night + 1); this.hit('star' + (S.night + 1)); this.happy = 1.4; }
     if (id === 'find') { op.g.visible = false; this.cheek.push({ w: 1, find: op.g.id_ }); this.sound.find(); this.sparkle(op.g.position, 8); const [a, b] = findText(op.g.id_); this.ui.find(a, b); }
     if (id === 'corn') { this.carry = 'corn'; this.sound.squeak(); this.hit('corn'); this.happy = 1.4; }
-    if (id === 'all') { this.allCarried = true; W.starMesh.forEach((m) => { m.visible = false; }); this.cheek = Array.from({ length: 7 }, (_, i) => ({ w: 1, star: i })); this.sound.star(); this.sparkle(v3(-100, 30, -136), 50); this.hit('all', 7); }
+    if (id === 'all') { this.allCarried = true; W.starMesh.forEach((m) => { m.visible = false; }); this.cheek = Array.from({ length: CAP }, (_, i) => ({ w: 1, star: i })); this.sound.star(); this.sparkle(v3(-100, 30, -136), 50); this.hit('all', 7); }
     if (id === 'give') this.finale();
     if (id === 'enter') { W.progress = 100; W.drawScreen(); this.sound.click(); this.sound.done(); this.bump = 1; this.hit('enter'); }
     if (id === 'robot') { W.botOn = true; W.botLap = false; W.botKeep = false; this.ride = 0; this.sound.click(); this.note('sound'); this.hit('robot'); this.bump = 1; }
@@ -171,7 +189,7 @@ export class Game {
     const c = this.cheek.pop(); if (!c) return; const S = this.S, W = this.world, home = inNest(this.pos); this.sound.spit(); this.bump = .5;
     if (c.seed != null) { if (home) { S.seeds++; if (!this.life) S.money += 10; this.syncPile(); this.hit('stash'); this.note('hoard'); this.ui.seeds(S.seeds); } else { const i = this.items.find((q) => !q.on && q.k === c.seed && !q.bowl); if (i) { i.on = true; i.bed = false; i.p.set(this.pos.x + Math.sin(this.face) * 6.5 + (Math.random() - .5) * 2, this.pos.y + .4, this.pos.z + Math.cos(this.face) * 6.5 + (Math.random() - .5) * 2); this.syncItems(); } } }
     if (c.find) { const g = this.finds.find((q) => q.id_ === c.find), i = this.finds.indexOf(g); g.visible = true; if (home) { S.finds.push(c.find); S.money += 100; g.position.copy(W.slots[i]); g.scale.setScalar(.78); this.ui.toast(t('newFind', S.finds.length, this.finds.length)); this.sound.find(); } else g.position.set(this.pos.x + Math.sin(this.face) * 7, this.pos.y + .2, this.pos.z + Math.cos(this.face) * 7); }
-    if (c.star != null) { const m = W.starMesh[c.star]; m.visible = true; this.starCarried = -1; if (home) { S.stars.push(c.star); S.money += 300; m.fixed = true; m.scale.setScalar(.82); m.position.copy(W.starSlots[c.star]); m.rotation.set(0, 0, c.star * .4); this.sparkle(m.position, 30); this.sound.star(); this.ui.toast(t('starN', S.stars.length)); this.hit('home'); this.hit('home4'); this.hit('home7'); } else { m.position.set(this.pos.x + Math.sin(this.face) * 7, this.pos.y + 1, this.pos.z + Math.cos(this.face) * 7); S.step = this.steps.findIndex((q) => q[0] === 'star' + (S.night + 1)); this.ui.step(this); } } this.save();
+    if (c.star != null) { const m = W.starMesh[c.star]; m.visible = true; this.starCarried = -1; if (home) { S.stars.push(c.star); S.money += 300; m.fixed = true; m.scale.setScalar(.82); m.position.copy(W.starSlots[c.star]); m.rotation.set(0, 0, c.star * .4); this.sparkle(m.position, 30); this.sound.star(); this.ui.toast(t('starN', S.stars.length)); this.hit('home'); this.hit('home4'); this.hit('home7'); } else { m.position.set(this.pos.x + Math.sin(this.face) * 7, this.pos.y + 1, this.pos.z + Math.cos(this.face) * 7); S.step = this.steps.findIndex((q) => q[0] === 'star' + (S.night + 1)); S.prog = 0; this.ui.step(this); } } this.save();
   }
   sleep() { this.mode = 'sleep'; this.act = null; this.sleepT = 0; this.note('sleep'); this.save(); }
   finale() {
@@ -248,7 +266,7 @@ export class Game {
     H.group.position.copy(p); H.group.rotation.set(0, this.face, 0); if (this.wh.on) { H.group.rotation.set(0, 0, 0); H.group.quaternion.setFromEuler(new T.Euler(0, 0, this.wh.roll)).multiply(new T.Quaternion().setFromAxisAngle(v3(0, 1, 0), this.face)); } else if (this.grounded && (this.src?.slope || this.src?.fn) && this.src !== W.botSolid) H.group.rotateX(this.slopeA = damp(this.slopeA || 0, this.slopePitch(), 9, dt)); else if (this.slopeA) H.group.rotateX(this.slopeA = damp(this.slopeA, 0, 9, dt)); if (act === 'roll') { H.group.rotateZ(Math.sin(W.time * 5) * 1.5); H.group.position.y += 1; } if (this.act?.id === 'dig') H.group.position.y -= .6;
     this.spriteRoll = act === 'roll' ? Math.sin(W.time * 5) * 1.5 : 0;
     if (this.carry === 'corn') { W.corn.position.copy(H.held.getWorldPosition(v3())).add(v3(Math.sin(this.face) * 1.4, -1.8, Math.cos(this.face) * 1.4)); W.corn.rotation.set(1.2, this.face, 0); if (inNest(p)) { this.carry = null; S.corn = true; W.corn.position.set(-88.4, 24, -121.5); W.corn.rotation.set(0, .2, 0); this.note('alone'); this.sound.find(); this.hit('home4'); this.save(); } }
-    W.update(dt, p, this.clock); this.stepFx(dt); this.moveCam(dt); const cp = this.camera.position, inside = this.mode !== 'title' && (this.life?.peek || inNest(p) && !this.life?.wide || (p.y < 35 && Math.abs(cp.x + 100) < 21 && cp.z < -110 && cp.y > 34)); W.roofMat.opacity = damp(W.roofMat.opacity, inside ? 0 : 1, 8, dt); W.roof.visible = W.roofMat.opacity > .02;
+    W.update(dt, p, this.clock); this.stepFx(dt); this.moveCam(dt); const cp = this.camera.position, inside = this.mode !== 'title' && (this.life?.peek || this.underRoof && !this.life?.wide || (p.y < 35 && Math.abs(cp.x + 100) < 21 && cp.z < -110 && cp.y > 34)); W.roofMat.opacity = damp(W.roofMat.opacity, inside ? 0 : 1, 8, dt); W.roof.visible = W.roofMat.opacity > .02;
     this.sound.tick(dt, { wheel: W.wheelV, robot: W.botV * clamp(1.4 - p.distanceTo(W.bot.position) / 260, .15, 1), rustle: this.mat === 'bedding' && this.moving && this.mode === 'play' && !this.wh.on ? 1 : 0, tense: this.human !== 'sleep', title: this.mode === 'title' });
     this.ui.frame(this, dt);
   }
@@ -263,6 +281,8 @@ export class Game {
   moonAt(p) { const M = W_MOON, t = (177 - p.x) / M.x, y = p.y + 4 + M.y * t, z = p.z + M.z * t; return y > 88 && y < 202 && z > -69 && z < 19; }
   guideTarget() { return this.trail.active ? this.waypoint(this.trail.active.pos) : this.target(); }
   target() {
+    if (this.unloadFirst) return this.waypoint(SPOT.nest);
+    if (this.refill) return this.waypoint(SPOT.bowl);
     const id = this.step?.[0], W = this.world, p = this.pos; if (!id) return null; let q = this.step[2]; if (id === 'enter') q = W.enterKey; if (id === 'robot') q = W.bot.position.clone().add(v3(0, 10, 0)); if (id === 'ride') return null; if (id.startsWith('star') && this.S.night === 5) q = W.starMesh[5].position; else if (id.startsWith('star')) q = W.starMesh[this.S.night].position; if (id === 'corn') q = W.corn.position; if (id === 'home4' && !this.carry && !this.S.corn) q = W.corn.position; else if (id === 'home4' && this.starCarried < 0 && !this.S.stars.includes(3)) q = W.starMesh[3].position;
     return this.waypoint(q);
   }

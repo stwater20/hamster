@@ -70,6 +70,10 @@ function readLife(data) {
   }
   if (month(data.rush)) l.rush = data.rush;
   if (['choice', 'farewell', 'memo'].includes(data.ending)) l.ending = data.ending;
+  const id = data.prompt;
+  if (!l.fresh && !l.ending && typeof id === 'string' &&
+      (['day', 'vet', 'rush'].includes(id) || (id === 'sick' && l.ill) ||
+       (has(EVT, id) && !data.ev.includes(id)))) l.prompt = id;
   return Object.assign(l, { ev: data.ev, had: data.had, log: data.log, album: data.album });
 }
 

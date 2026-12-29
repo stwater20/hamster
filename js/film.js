@@ -17,17 +17,68 @@ export class Film {
   toggle() { this.on ? this.stop() : this.start(); }
   /** solo: play the whole story from the first night on a copy, so nobody's own progress moves. */
   start(solo) {
-    const g = this.g, ui = this.ui; if (this.on || g.photo.on || g.life?.bye || g.life?.L.fresh) return; if (g.life?.card) ui.lf.shutAsk(); ui.lf.closeShop(); if (ui.panel) ui.shut(); this.on = true; g.trail.reset(); ui.root.dataset.film = '1'; if (solo) { const k = g.S, f = fresh(); Object.assign(f, { set: k.set, name: k.name, coat: k.coat, gear: k.gear, room: k.room, own: k.own, money: k.money }); this.solo = true; g.S = f; }
-    if (g.life) { this.was = [g.life.L.auto, g.life.L.speed]; g.life.L.auto = true; g.life.L.speed = 1; g.life.wide = false; if (g.life.card) g.life.card = null; } else { g.auto.on = true; g.auto.stop(); ui.autoState(); } this.shot = null; this.step = ''; this.peek(3.5); navigator.wakeLock?.request('screen').then((w) => { if (this.on) this.lock = w; else w.release(); }).catch(() => {});
+    const g = this.g, ui = this.ui, life = g.life;
+    if (this.on || g.photo.on || (!solo && g.mode !== 'play') || life?.bye || life?.done || life?.L.fresh) return;
+    if (life?.card || life?.away) { ui.lf.note(t('finishFirst')); return; }
+    ui.lf.closeShop();
+    if (ui.panel) ui.shut();
+    ui.input.clear();
+    this.on = true;
+    g.trail.reset();
+    ui.root.dataset.film = '1';
+    if (solo) {
+      const k = g.S, f = fresh();
+      Object.assign(f, { set: k.set, name: k.name, coat: k.coat, gear: k.gear, room: k.room, own: k.own, money: k.money });
+      this.solo = true;
+      g.S = f;
+    }
+    if (life) {
+      this.wasWide = life.wide;
+      life.wide = false;
+    } else {
+      this.wasAuto = g.auto.on;
+      g.auto.stop();
+      g.auto.on = true;
+      ui.autoState();
+    }
+    this.shot = null;
+    this.step = '';
+    this.peek(3.5);
+    navigator.wakeLock?.request('screen').then((w) => { if (this.on) this.lock = w; else w.release(); }).catch(() => {});
   }
   stop(end) {
-    const g = this.g, ui = this.ui; if (!this.on) return; this.on = false; g.trail.reset(); if (!g.life) ui.step(g); this.lock?.release?.().catch?.(() => {}); this.lock = null; if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); delete ui.root.dataset.film; ui.root.classList.remove('peek'); ui.el.cap.classList.remove('on'); if (this.solo && !end) { location.reload(); return; }
-    if (g.life) { const L = g.life.L; if (!end) { [L.auto, L.speed] = this.was; g.life.card = null; } ui.lf.sync(); } else { g.auto.on = false; g.auto.stop(); ui.autoState(); } g.cam.yaw = g.face + Math.PI; g.cam.pit = .3; g.cam.cur = g.cam.dist; g.snap = true;
+    const g = this.g, ui = this.ui;
+    if (!this.on) return;
+    this.on = false;
+    g.trail.reset();
+    this.lock?.release?.().catch?.(() => {});
+    this.lock = null;
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    delete ui.root.dataset.film;
+    clearTimeout(this.pt);
+    ui.root.classList.remove('peek');
+    ui.el.cap.classList.remove('on');
+    if (this.solo && !end) { location.reload(); return; }
+    ui.input.clear();
+    if (g.life) {
+      g.life.wide = this.wasWide;
+      if (!end) ui.lf.leaveFilm();
+      ui.lf.sync();
+    } else {
+      ui.step(g);
+      g.auto.stop();
+      g.auto.on = !end && this.wasAuto;
+      ui.autoState();
+    }
+    g.cam.yaw = g.face + Math.PI;
+    g.cam.pit = .3;
+    g.cam.cur = g.cam.dist;
+    g.snap = true;
   }
   /** Show the way out for a moment. */
   peek(s = 2.6) { const r = this.ui.root; r.classList.add('peek'); clearTimeout(this.pt); this.pt = setTimeout(() => r.classList.remove('peek'), s * 1000); }
   narrate(dt) { const g = this.g, id = g.life ? '' : g.step?.[0] || ''; if (id !== this.step) { this.step = id; this.say = FILM[id] ? (g.S.step === 0 ? 5.6 : 1.5) : 0; } if (this.say > 0 && (this.say -= dt) <= 0) this.ui.caption(tx(FILM[id]), 5); }
-  scene() { const g = this.g; if (g.wh.on) return 'wheel'; if (g.mode === 'sleep' || g.auto.home()) return 'nest'; const a = g.act || g.life?.act; if (a && !g.moving) return 'act'; return g.moving ? 'move' : 'still'; }
+  scene() { const g = this.g; if (g.wh.on) return 'wheel'; if (g.mode === 'sleep' || g.underRoof) return 'nest'; const a = g.act || g.life?.act; if (a && !g.moving) return 'act'; return g.moving ? 'move' : 'still'; }
   ray(d, D) { const p = this.tgt; return this.g.P.ray(p.x, p.y, p.z, d.x, d.y, d.z, D); }
   dir(yaw, pit, out = v3()) { return out.set(Math.sin(yaw) * Math.cos(pit), Math.sin(pit), Math.cos(yaw) * Math.cos(pit)); }
   pick(sc) {
@@ -41,15 +92,20 @@ export class Film {
   camera(dt) {
     const g = this.g, C = g.camera; if (!this.on || g.photo.on || g.mode === 'title' || g.mode === 'end' || g.life?.bye || g.life?.away || g.life?.shotNow) return false; this.narrate(dt); g.input.look[0] = g.input.look[1] = 0; const port = innerWidth < innerHeight * .9, z = g.life?.size || 1, w = g.wh.on ? g.world.wheelC : g.pos, band = Math.min(1, innerWidth / 2.35 / innerHeight), room = port ? 1.1 : 1 / Math.pow(band, .85), up = /stand|happy|eat|groom/.test(g.life?.pose || '') || g.cute || g.happy > 0 ? 2.2 : 0, ty = g.wh.on ? w.y - (port && !g.wh.loop ? g.world.wheelR * .62 : 3) : g.pos.y + (4 + up) * z, sc = this.scene(); let S = this.shot;
     const cut = !S || g.snap || S.t > S.len || S.bad > .16 || S.sc !== sc && (S.t > 2.4 || sc === 'nest' || S.sc === 'nest' || S.sc === 'wheel'); if (cut) { this.tgt.set(w.x, ty, w.z); S = this.shot = this.pick(sc); S.t = 0; S.bad = 0; S.sc = sc; S.hard = true; g.snap = false; }
-    S.t += dt; const s = S.s, e = smooth(0, 1, S.t / S.len), k = S.hard ? 1 : 1 - Math.exp(-dt * 7); this.tgt.x += (w.x - this.tgt.x) * k; this.tgt.z += (w.z - this.tgt.z) * k; this.tgt.y += (ty - this.tgt.y) * (S.hard ? 1 : 1 - Math.exp(-dt * 4)); const T = this.tgt; let fov = s.fov * (port ? 1.34 : 1), dist;
+    S.t += dt; const s = S.s, e = smooth(0, 1, S.t / S.len), k = S.hard ? 1 : 1 - Math.exp(-dt * 7);
+    // On a narrow screen the animal runs off-centre in the wheel.
+    const trackRunner = port && g.wh.on && !g.wh.loop;
+    const focusX = trackRunner ? g.pos.x : w.x;
+    this.tgt.x += (focusX - this.tgt.x) * k; this.tgt.z += (w.z - this.tgt.z) * k; this.tgt.y += (ty - this.tgt.y) * (S.hard ? 1 : 1 - Math.exp(-dt * 4)); const T = this.tgt; let fov = s.fov * (port ? 1.34 : 1), dist;
     if (s.fix) { C.position.copy(S.pos); dist = C.position.distanceTo(T); const d = T.clone().sub(S.pos).multiplyScalar(-1 / dist); S.bad = this.ray(d, dist) < dist - 2 ? S.bad + dt : 0; if (dist < 15 || dist > 150) S.bad = 9; fov = clamp(1900 / dist, 15, 40) * (port ? 1.3 : 1); if (S.hard) S.fov = fov; fov = S.fov = damp(S.fov, fov, 1.2, dt); }
     else { if (s.follow) S.yaw += wrapAngle(g.face + s.yaw - S.yaw) * (1 - Math.exp(-dt * s.follow)); if (s.spin) S.yaw += dt * s.spin; const D = (s.D + s.dol * e) * lerp(.7, 1, z) * room, d = this.dir(S.yaw, s.pit), f = Math.max(9, this.ray(d, D + 1) - 1); S.bad = f < D * .6 ? S.bad + dt : 0; S.D = S.hard ? Math.min(D, f) : damp(S.D, Math.min(D, f), f < S.D ? 14 : 2, dt); C.position.set(T.x + d.x * S.D, Math.max(1.4, T.y + d.y * S.D), T.z + d.z * S.D); dist = S.D; }
     // Portrait close-ups need enough horizontal space for both cheeks.
-    if (port && !g.wh.on) {
-      const fit = 2 * Math.atan(7.5 * z / (dist * C.aspect)) * 180 / Math.PI;
+    if (port) {
+      const width = g.wh.on && g.wh.loop ? g.world.wheelR + 6 : 7.5 * z;
+      const fit = 2 * Math.atan(width / (dist * C.aspect)) * 180 / Math.PI;
       fov = Math.max(fov, Math.min(fit, 72));
     }
     S.hard = false; C.up.set(0, 1, 0); C.lookAt(T); if (Math.abs(C.fov - fov) > .02) { C.fov = fov; C.updateProjectionMatrix(); } g.post.focus.value.set(dist - 1.5, dist < 30 ? 6 : 12, dist < 30 ? 1.15 : .75, 0); return true;
   }
 }
-export const filmBar = (icons) => `<div class="fbar"><button data-a="fullscreen" aria-label="${t('full2')}" title="${t('full2')}">${icons('look')}</button><button data-a="filmoff" class="tx">${icons('x')}<span>${t('filmOff')}</span></button></div><div class="bars" aria-hidden="true"><i></i><i></i></div>`;
+export const filmBar = (icons) => `<div class="fbar"><button data-a="fullscreen" aria-label="${t('full2')}" title="${t('full2')}">${icons('look')}</button><button data-a="filmoff" class="tx" aria-label="${t('filmOff')}">${icons('x')}<span>${t('filmOff')}</span></button></div><div class="bars" aria-hidden="true"><i></i><i></i></div>`;

@@ -91,7 +91,11 @@ export class UI {
       const g = this.g;
       if (isTouch && !this.panel && !g.auto.on && !g.life && g.S.st.walk < 5 && !g.S.step && !g.S.night) this.say(t('phoneTip'), 4);
     }, isTouch ? 2350 : 3800); }
-  step(g, flash) { const s = g.step, o = this.el.obj, [a, b] = o.children, txt = g.trail.active?.letter.place[LI] || (s ? stepText(s[0]) : g.S.done ? t('trail') : ''); o.classList.toggle('route', !!g.trail.active || g.S.done); if (a.textContent !== txt) { a.textContent = txt; o.classList.remove('new'); void o.offsetWidth; o.classList.add('new'); } b.textContent = g.trail.active || !s || s[1] < 2 ? '' : s[0] === 'wheel' ? `${Math.floor(g.S.prog)} / 60 m` : `${Math.floor(g.S.prog)} / ${s[1]}`; }
+  step(g, flash) {
+    const s = g.step, o = this.el.obj, [a, b] = o.children;
+    const objective = g.unloadFirst ? 'stash' : g.refill ? 'stuff' : s?.[0];
+    const txt = g.trail.active?.letter.place[LI] || (objective ? stepText(objective) : g.S.done ? t('trail') : '');
+    o.classList.toggle('route', !!g.trail.active || g.S.done); if (a.textContent !== txt) { a.textContent = txt; o.classList.remove('new'); void o.offsetWidth; o.classList.add('new'); } b.textContent = g.trail.active || !s || s[1] < 2 ? '' : s[0] === 'wheel' ? `${Math.floor(g.S.prog)} / 60 m` : `${Math.floor(g.S.prog)} / ${s[1]}`; }
   caption(s, d) { const e = this.el.cap; e.textContent = s; e.classList.add('on'); clearTimeout(this.capT); this.capT = setTimeout(() => e.classList.remove('on'), d * 1000 - 500); }
   fade(v, s = '') { const e = this.el.veil; if (v) e.firstElementChild.textContent = s; e.classList.toggle('on', v); }
   prompts(o, act) {
@@ -130,7 +134,7 @@ export class UI {
     const nn = S.done ? t('roundClear', roundName(S)) : S.round === 2 ? roundName(S) + ' · ' + t('night', S.night + 1) : `${t('night', S.night + 1)}　${nightText(S.night).t}`; if (nn !== this.ln) { this.ln = nn; e.nt.textContent = nn; }
     let L = 0, R = 0; g.cheek.forEach((c, i) => { i % 2 ? R++ : L++; }); const cs = g.cheek.map((c) => (c.star != null ? 's' : c.find ? 'f' : 'o')).join('');
     portrait(e.face, S.coat, 8, L, R, cs.includes('s'), S.gear);
-    if (cs !== this.cs) { this.cs = cs; e.pips.forEach((p, i) => { p.className = cs[i] || ''; }); e.pips[0].parentNode.classList.toggle('on', !!cs); }
+    if (cs !== this.cs) { this.cs = cs; this.step(g); e.pips.forEach((p, i) => { p.className = cs[i] || ''; }); e.pips[0].parentNode.classList.toggle('on', !!cs); }
     const st = Math.round(g.stam * 50) * 2; if (st !== this.sm) { this.sm = st; e.ring.style.strokeDashoffset = 100 - st; e.ring.classList.toggle('low', st < 25); }
     const n = Math.round(clamp(g.noise) * 9), hu = g.human + n; if (hu !== this.hu) { this.hu = hu; e.human.className = 'human ' + g.human + (n > 0 || g.human !== 'sleep' ? ' on' : ''); e.bars.forEach((b, i) => b.classList.toggle('on', i < n)); }
     if ((this.dT = (this.dT || 0) - dt) < 0) { this.dT = .25; const q = g.guideTarget(), d = q ? Math.hypot(q.x - g.pos.x, q.y - g.pos.y, q.z - g.pos.z) : 0; e.far.textContent = d > 13 ? t('left', d >= 100 ? (d / 100).toFixed(1) + ' m' : Math.round(d / 5) * 5 + ' cm') : ''; }

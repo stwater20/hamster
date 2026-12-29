@@ -19,7 +19,10 @@ export class Auto {
 
   /** Runs before movement each frame. */
   step(dt) {
-    const g = this.g, I = g.input; g.steer = null; if (!g.life && !this.wheeling && Math.hypot(I.x, I.y) > .25) { if (this.on) this.set(false); else if (this.goal) this.stop(); return; } if (this.hold > 0) { this.hold -= dt; if (this.hold <= 0 || !this.held) { this.hold = 0; this.press(null); } return; } if (this.wait > 0) { this.wait -= dt; if (!this.goal) return; }
+    const g = this.g, I = g.input;
+    // Blur and rotation clear physical controls, including simulated holds.
+    if (this.held) I.keys.add(this.held);
+    g.steer = null; if (!g.life && !this.wheeling && Math.hypot(I.x, I.y) > .25) { if (this.on) this.set(false); else if (this.goal) this.stop(); return; } if (this.hold > 0) { this.hold -= dt; if (this.hold <= 0 || !this.held) { this.hold = 0; this.press(null); } return; } if (this.wait > 0) { this.wait -= dt; if (!this.goal) return; }
     if (this.goal) this.walk(dt); else if (g.life) g.life.think(dt, this); else if (this.on) this.story(dt);
   }
   walk(dt) {
@@ -41,13 +44,20 @@ export class Auto {
     const g = this.g, S = g.S, p = g.pos, id = g.step?.[0], film = g.film.on; if (id !== this.beat) { this.beat = id; if (!g.wh.on && g.grounded && id !== 'ride') { this.press(null); this.wait = film ? 2.4 : .5; if (film) g.cute = ['star', 'home', 'desk', 'rug', 'under', 'bed'].some((k) => id?.startsWith(k)) ? 2 : Math.random() < .4 ? 1 : 0; return; } } const opt = g.opt || [], has = (k) => opt.find((o) => o.id === k); this.miss ??= 0;
     if (g.human === 'awake' && p.y < 24 && !g.hidden()) { this.press(null); return; }
     if (g.wh.on) { if (id === 'wheel') { g.input.x = 1; this.wheeling = true; } else { g.input.x = 0; this.wheeling = false; if (g.world.wheelV < 2.5) g.leaveWheel(); } return; }
+    // The manual Q prompt also appears outdoors when the cheeks are full.
+    // Autoplay must only unload in the nest, or it drops and re-takes a star.
+    if (g.act?.id === 'spit' && this.home() && this.held === 'Q' && g.cheek.length) return;
+    if (g.unloadFirst || g.full && !id) {
+      if (this.home()) return this.press('Q');
+      return this.go(g.waypoint(STAND.nest), { tol: 3.4, run: true });
+    }
     if (g.act) { const want = id === 'star1' ? (g.found1 ? '' : 'dig') : DOES[id]; if (g.act.id === want && !(want === 'spit' && !g.cheek.length) || id === 'stash' && g.act.id === 'stuff' && this.held === 'E' && g.cheek.length < 6) return; this.press(null); return; }
     this.press(null); if (!id) { this.wander(); return; }
     const star = id.startsWith('star'), n = S.night, go = (q, o) => this.go(q, o), hold = (o) => { if (o) this.press(o.key); return !!o; };
     if (star) { if (has('star')) return hold(has('star')); if (id === 'star1' && !g.found1) { const s = g.world.starMesh[0].position, a = Math.atan2(s.x - p.x, s.z - p.z), d = Math.hypot(s.x - p.x, s.z - p.z); if (d > 6.5) return go(s, { tol: 5.5 }); if (Math.abs(wrapAngle(a - g.face)) > .5) { g.steer = { x: s.x - p.x, z: s.z - p.z, slow: true }; return; } this.press('F'); return; } }
     if (id === 'ride') { const b = g.world.bot.position, dx = b.x - p.x, dz = b.z - p.z; if (p.y < 7) return go(v3(b.x, 9, b.z), { tol: 9 }); if (Math.hypot(dx, dz) > 6) g.steer = { x: dx, z: dz, slow: true }; return; }
-    if (id === 'sleep' && g.cheek.length || ['stash', 'home', 'home4', 'home7'].includes(id)) { if (!g.cheek.length && !g.carry && id !== 'sleep') { const q = this.aim(); if (id === 'stash') { if (has('stuff')) return hold(has('stuff')); return go(SPOT.bowl, { tol: 8.5 }); } if (q) return go(q, { tol: 6 }); return; } if (this.home()) return this.press('Q'); }
-    const want = DOES[id], o = has(want); if (o && !o.quiet && (want !== 'wheel' || !g.wh.on)) return hold(o); if (want === 'spit' || want === 'sleep' || want === 'all') { if (this.home()) return; const q = this.aim(); return go(p.y > 40 && q ? q : STAND.nest, { tol: 3.4, run: true }); }
+    if (DOES[id] === 'spit') { if (!g.cheek.length && !g.carry) { const q = this.aim(); if (id === 'stash') { if (has('stuff')) return hold(has('stuff')); return go(SPOT.bowl, { tol: 8.5 }); } if (q) return go(q, { tol: 6 }); return; } if (this.home()) return this.press('Q'); }
+    const want = DOES[id], o = has(want); if (want !== 'spit' && o && !o.quiet && (want !== 'wheel' || !g.wh.on)) return hold(o); if (want === 'spit' || want === 'sleep' || want === 'all') { if (this.home()) return; const q = this.aim(); return go(p.y > 40 && q ? q : STAND.nest, { tol: 3.4, run: true }); }
     const q = STAND[id] && (this.inCage() || id === 'give' && p.y > 36) ? STAND[id] : this.aim(); if (!q) { this.wait = .4; return; }
     if (this.arrived(q, 3.2)) { this.nudge = (this.nudge || 0) + dt; if (this.nudge > 1.2) { this.nudge = 0; const a = Math.random() * 6.28; go(v3(q.x + Math.cos(a) * 6, q.y, q.z + Math.sin(a) * 6), { tol: 3 }); } else g.steer = { x: Math.sin(g.face), z: Math.cos(g.face), slow: true }; return; }
     // Cross a doorway before applying the interaction radius of the final prop.

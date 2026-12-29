@@ -26,7 +26,9 @@ export class Life {
   note_(k, d) { const L = this.L; L.log.push({ m: L.m, k, ...d }); if (L.log.length > 90) L.log.shift(); }
   start() {
     const g = this.g, W = g.world; g.mode = 'play'; g.auto.stop(); g.auto.on = false; g.cheek = []; g.carry = null; g.act = null; g.wh.on = false; g.pos.set(-86, 27, -108); g.vel.set(0, 0, 0); g.face = .4; g.stam = 1; g.noise = 0; g.human = 'sleep'; g.starCarried = -1; for (const i of g.items) i.on = true; W.bedding.settle(1); g.syncItems(); g.restore(); W.setDoor(false); W.starMesh.forEach((m) => { if (!m.fixed) m.visible = false; });
-    W.L.warm.position.set(-86, 92, -78); W.L.warm.target.position.set(-94, 24, -112); W.L.warm.intensity = 12500; W.L.fill.intensity = 900; g.ham.setCoat(this.L.coat); g.snap = true; this.aq = -1; if (!this.L.album.length) this.shot = 'arrive'; this.pick(); this.grow(); this.light(1);
+    W.L.warm.position.set(-86, 92, -78); W.L.warm.target.position.set(-94, 24, -112); W.L.warm.intensity = 12500; W.L.fill.intensity = 900; g.ham.setCoat(this.L.coat); g.snap = true; this.aq = -1; const milestone = SNAP[this.stage];
+    if (!this.L.album.some(p => p.k === milestone)) this.shot = milestone;
+    this.pick(); this.grow(); this.light(1);
     // Returning from the browser's background can recreate the whole page.
     // Resume pending choices and the memoir without aging another month.
     if (this.L.ending === 'memo') {
@@ -38,6 +40,7 @@ export class Life {
     if (this.L.ending === 'farewell') { this.farewell(); return; }
     this.ui.show(true);
     if (this.L.ending === 'choice') this.ui.choice();
+    else if (this.L.prompt) this.ask(this.L.prompt);
     if (this.L.fresh) { g.pos.set(-78, W.bedding.at(-78, -106), -106); g.face = .44; this.ui.adopt(); } g.decor.hang(this.L.album.map((a) => a.img).filter(Boolean)); g.save();
   }
   stop() { const g = this.g; g.ham.group.scale.setScalar(1); g.ham.setCoat(g.S.coat); g.world.setDay(0); g.world.lone.visible = false; g.auto.stop(); this.ui.show(false); g.life = null; g.wh.on = false; }
@@ -47,12 +50,18 @@ export class Life {
   get stage() { let i = 0; STAGE.forEach((s, k) => { if (this.L.m >= s) i = k; }); return i; }
   get span() { return 20 + Math.round(this.L.care * 8); }
   tick(dt) {
-    const g = this.g, L = this.L, I = g.input; I.x = I.y = 0; I.run = false; if (this.bye) { this.byeStep(dt); return; } if (L.fresh) { this.light(dt); g.clock = 20 * 60; this.grow(); return; } if (this.away) { this.awayStep(dt); return; } const sp = this.card || this.ui.busy ? 0 : L.speed, k = dt * sp / MONTH;
+    const g = this.g, L = this.L, I = g.input; I.x = I.y = 0; I.run = false; if (this.bye) { this.byeStep(dt); return; } if (L.fresh) { this.light(dt); g.clock = 20 * 60; this.grow(); return; }
+    // A movie temporarily runs at normal speed with care enabled. Keep the
+    // player's speed and care settings intact, including in background saves.
+    const speed = this.ui.filming ? 1 : L.speed;
+    if (speed && !this.ui.busy) this.ui.tickDecision(dt);
+    if (this.away) { this.awayStep(dt); return; }
+    const k = this.card || this.ui.busy ? 0 : dt * speed / MONTH;
     if (k) {
       L.t += k; const wheelLv = g.S.room.wheel || 0; L.bowl = Math.max(0, L.bowl - k * 88); L.water = Math.max(0, L.water - k * 70); L.clean = Math.max(0, L.clean - k * 40); L.fit += (clamp(56 + wheelLv * 9 + (g.S.room.garden || 0) * 4 - Math.max(0, L.m - 15) * 4.5 - Math.max(0, L.kg) * 1.3, 8, 96) - L.fit) * k * .7; L.bond = clamp(L.bond - k * 2.2, 0, 100); L.kg += k * (L.bowl > 1 ? .25 : -4) - L.kg * k * .12; L.kg = clamp(L.kg, -12, 22);
       const q = ((L.bowl > 1) * 1.2 + (L.water > 1) * 1.2 + clamp(L.clean / 42) + clamp(L.fit / 40) + 1 - clamp(Math.abs(L.kg) / 16)) / 5.4; L.health = clamp(L.health + (Math.max(30, 100 * q - Math.max(0, L.m - 20) * 2.6) - L.health) * k * 1.1, 0, 100); L.care += ((L.health + L.bond) / 200 - L.care) * k * .22; if (L.ill) L.health = Math.max(3, L.health - ILL[L.ill.id][3] * k);
-      if (L.health < 24 && !this.card && L.rush !== L.m) { L.rush = L.m; this.card = 'vet'; this.ui.clinic(true); return; }
-      if (L.ill && this.sickAt && L.t >= this.sickAt && !this.shot && !this.card) { this.sickAt = 0; this.card = 'sick'; this.ui.sick(L.ill.id); return; } if (this.ev && L.t >= this.evAt && !this.shot && !this.card && !this.dawn && (this.ev !== 'home' || g.auto.home() || L.t > .6)) { const e = this.ev; this.ev = null; this.ask(e); } if (L.t >= .95 && !this.dawn && !this.asleep && !g.wh.on) { g.auto.stop(); g.pos.copy(HOME); g.vel.set(0, 0, 0); g.cheek = []; g.act = null; this.act = null; this.asleep = true; } if (L.t >= .82 && (this.asleep || L.t >= .97) && !this.dawn && !this.card && !this.bye) { this.dawn = true; if (!L.last) { this.card = 'day'; this.ui.day(); return; } } if (L.t >= 1) this.month(); if (L.auto) this.careFor(dt);
+      if (L.health < 24 && !this.card && L.rush !== L.m) { L.rush = L.m; this.ask('rush'); return; }
+      if (L.ill && this.sickAt && L.t >= this.sickAt && !this.shot && !this.card) { this.sickAt = 0; this.ask('sick'); return; } if (this.ev && L.t >= this.evAt && !this.shot && !this.card && !this.dawn && (this.ev !== 'home' || g.auto.home() || L.t > .6)) { this.ask(this.ev); return; } if (L.t >= .95 && !this.dawn && !this.asleep && !g.wh.on) { g.auto.stop(); g.pos.copy(HOME); g.vel.set(0, 0, 0); g.cheek = []; g.act = null; this.act = null; this.asleep = true; } if (L.t >= .82 && (this.asleep || L.t >= .97) && !this.dawn && !this.card && !this.bye) { this.dawn = true; if (!L.last) { this.ask('day'); return; } } if (L.t >= 1) this.month(); if (L.auto || this.ui.filming) this.careFor(dt);
     }
     g.clock = (this.hour % 24) * 60 + (this.hour >= 24 ? 1440 : 0); this.light(dt); this.fillBowl(); this.grow(); this.snapIfReady(); this.ui.frame(dt);
   }
@@ -60,7 +69,7 @@ export class Life {
   grow() { const m = this.L.m + this.L.t, g = this.g, s = lerp(.56, 1, smooth(1, 5, m)) * (1 + clamp(this.L.kg / 60, -.08, .16)); g.ham.group.scale.setScalar(s); this.size = s; this.pace = m > 17 ? lerp(1, .52, smooth(17, 23, m)) : 1; const q = Math.round(m * 6); if (q !== this.aq) { this.aq = q; g.ham.setAge(m); } }
   get grams() { return Math.round(lerp(14, 43, smooth(1, 5.5, this.L.m + this.L.t)) - Math.max(0, this.L.m - 19) * .5 + this.L.kg); }
   fillBowl() { const n = Math.ceil(this.L.bowl / 100 * 44); if (n === this.bowlN) return; this.bowlN = n; let i = 0; for (const it of this.g.items) if (it.bowl) it.on = i++ < n; this.g.syncItems(); }
-  pick() { const L = this.L, m = L.m; this.ev = null; if (L.frozen) return; const c = Object.keys(EVT).filter((k) => !L.ev.includes(k) && m >= EVT[k][0] && m <= EVT[k][1]); if (!c.length) return; const late = c.filter((k) => EVT[k][1] - m < 2), must = m === 1 ? 'home' : late[0]; if (!must && Math.random() < .22) return; this.ev = must || c[(Math.random() * c.length) | 0]; this.evAt = this.ev === 'guest' ? .74 : m === 1 ? .3 : .34 + Math.random() * .3; }
+  pick() { const L = this.L, m = L.m; this.ev = null; if (L.frozen || L.log.some(x => x.k === 'ev' && x.m === m)) return; const c = Object.keys(EVT).filter((k) => !L.ev.includes(k) && m >= EVT[k][0] && m <= EVT[k][1]); if (!c.length) return; const late = c.filter((k) => EVT[k][1] - m < 2), must = m === 1 && c.includes('home') ? 'home' : late[0]; if (!must && Math.random() < .22) return; this.ev = must || c[(Math.random() * c.length) | 0]; this.evAt = this.ev === 'guest' ? .74 : m === 1 ? .3 : .34 + Math.random() * .3; }
   month() {
     const g = this.g, L = this.L; L.t = this.late ? .34 : 0; this.late = false; this.dawn = false; if (L.frozen) { g.save(); return; } L.m++; const i = STAGE.indexOf(L.m); if (i > 0) this.shot = SNAP[i]; this.ui.toast(t('monthEnd', L.m)); this.pick(); if (L.last) { this.farewell(); g.save(); return; } if (L.m >= this.span) { L.ending = 'choice'; this.ui.choice(); g.save(); return; } if (L.m === 20) this.ui.note(t('staySoon')); this.sicken(); g.save();
   }
@@ -68,7 +77,7 @@ export class Life {
   sicken() { const L = this.L; if (L.ill) { this.ui.note(t('v_bad')); return; } const c = Object.keys(ILL).filter((k) => !L.had.includes(k) && L.m >= ILL[k][0] && L.m <= ILL[k][1]); if (!c.length || L.m - L.illAt < 4 || L.m < 2) return; const must = c.find((k) => ILL[k][1] - L.m < 1) || L.m === 8 && !L.had.length; if (!must && Math.random() > .34) return; const id = typeof must === 'string' ? must : c[(Math.random() * c.length) | 0]; L.ill = { id, m: L.m }; L.had.push(id); L.illAt = L.m; this.ev = null; this.sickAt = .22; }
   /* ─── work ─── */
   job(kind) {
-    const L = this.L, g = this.g; this.card = null; this.asleep = true; this.act = null; this.pose = 'sleep'; g.auto.stop(); if (g.wh.on) g.leaveWheel(); g.cheek = []; g.act = null; g.pos.copy(HOME); g.vel.set(0, 0, 0); const [a, b] = JOBS[L.job]; this.away = { kind, p: 0, t0: Math.max(L.t, .81), pay: kind === 'home' ? 0 : (a + Math.random() * (b - a)) * (kind === 'over' ? 1.5 : 1), score: .7, busy: kind !== 'home' }; this.v.man = 0; g.snap = true; if (kind !== 'home') { this.ui.note(t('leave'), 4); if (this.ui.root.dataset.film) this.away.busy = false; else this.ui.gig(L.job); }
+    const L = this.L, g = this.g; this.card = null; this.asleep = true; this.act = null; this.pose = 'sleep'; g.auto.stop(); if (g.wh.on) g.leaveWheel(); g.cheek = []; g.act = null; g.pos.copy(HOME); g.vel.set(0, 0, 0); const [a, b] = JOBS[L.job]; this.away = { kind, p: 0, t0: Math.max(L.t, .81), pay: kind === 'home' ? 0 : (a + Math.random() * (b - a)) * (kind === 'over' ? 1.5 : 1), score: .7, busy: kind !== 'home' }; this.v.man = 0; g.snap = true; if (kind !== 'home') { this.ui.note(t('leave'), 4); if (this.ui.filming) this.away.busy = false; else this.ui.gig(L.job); }
   }
   awayStep(dt) {
     const g = this.g, L = this.L, A = this.away; A.p = Math.min(A.busy ? .72 : 1, A.p + dt / (A.kind === 'home' ? 5 : 8)); L.t = lerp(A.t0, .995, A.p); L.bowl = Math.max(0, L.bowl - dt * .6); g.clock = (this.hour % 24) * 60 + (this.hour >= 24 ? 1440 : 0); this.light(dt); this.fillBowl(); this.ui.frame(dt); this.g.pos.copy(HOME); if (A.p < 1) return;
@@ -79,19 +88,37 @@ export class Life {
   /* ─── you ─── */
   care(k) {
     const g = this.g, L = this.L, n = (s) => this.ui.note(t(s)), heart = (c) => { g.sparkle(v3(g.pos.x, g.pos.y + 6, g.pos.z), c); }; if (this.bye || this.card) return;
-    if (k === 'feed') { if (L.bowl > 82) return n('r_feedFull'); if (L.food < 1) return this.none('food'); L.food--; L.bowl = 100; g.sound.burst(1900, 1.2, .3, .14); g.puff(v3(SPOT.bowl.x, SPOT.bowl.y + 4, SPOT.bowl.z), 5, '#dcc39a', 6, 4, .3); return n('r_feed'); }
-    if (k === 'water') { L.water = 100; g.sound.sip(); return n('r_water'); }
-    if (k === 'clean') { if (L.clean > 78) return n('r_cleanNo'); if (L.bed < 1) return this.none('bed'); L.bed--; L.clean = Math.min(100, L.clean + 62); g.world.bedding.settle(1); g.syncItems(); g.sound.dig(); return n('r_clean'); }
-    if (k === 'treat') { if (L.treat === L.m && !L.frozen) return n('r_treatMany'); if (this.asleep) { L.bond = Math.max(0, L.bond - 3); return n('r_wake'); } if (L.corn < 1) return this.none('corn'); L.corn--; L.treat = L.m; L.bond = Math.min(100, L.bond + 7); L.kg += 1.6; this.now('treat'); heart(6); g.save(); return n('r_treat'); }
-    if (k === 'hand') { if (this.asleep) { L.bond = Math.max(0, L.bond - 6); g.sound.squeak(); return n('r_wake'); } const shy = L.bond < 14; if (L.hand !== Math.floor((L.m + L.t) * 2)) { L.hand = Math.floor((L.m + L.t) * 2); L.bond = Math.min(100, L.bond + (shy ? 3 : 6)); g.save(); } if (!shy) { this.now('hand'); g.sound.squeak(); } return n(shy ? 'r_handShy' : 'r_hand'); }
-    if (k === 'vet') { this.card = 'vet'; this.ui.clinic(false); }
+    if (k === 'feed') { if (L.bowl > 82) return n('r_feedFull'); if (L.food < 1) return this.none('food'); L.food--; L.bowl = 100; g.sound.burst(1900, 1.2, .3, .14); g.puff(v3(SPOT.bowl.x, SPOT.bowl.y + 4, SPOT.bowl.z), 5, '#dcc39a', 6, 4, .3); g.save(); return n('r_feed'); }
+    if (k === 'water') { L.water = 100; g.sound.sip(); g.save(); return n('r_water'); }
+    if (k === 'clean') { if (L.clean > 78) return n('r_cleanNo'); if (L.bed < 1) return this.none('bed'); L.bed--; L.clean = Math.min(100, L.clean + 62); g.world.bedding.settle(1); g.syncItems(); g.sound.dig(); g.save(); return n('r_clean'); }
+    if (k === 'treat') { if (L.treat === L.m && !L.frozen) return n('r_treatMany'); if (this.asleep) { L.bond = Math.max(0, L.bond - 3); g.save(); return n('r_wake'); } if (L.corn < 1) return this.none('corn'); L.corn--; L.treat = L.m; L.bond = Math.min(100, L.bond + 7); L.kg += 1.6; this.now('treat'); heart(6); g.save(); return n('r_treat'); }
+    if (k === 'hand') { if (this.asleep) { L.bond = Math.max(0, L.bond - 6); g.sound.squeak(); g.save(); return n('r_wake'); } const shy = L.bond < 14; if (L.hand !== Math.floor((L.m + L.t) * 2)) { L.hand = Math.floor((L.m + L.t) * 2); L.bond = Math.min(100, L.bond + (shy ? 3 : 6)); g.save(); } if (!shy) { this.now('hand'); g.sound.squeak(); } return n(shy ? 'r_handShy' : 'r_hand'); }
+    if (k === 'vet') this.ask('vet');
   }
   none(k) { this.ui.note(t('out')[k], 4); this.ui.pulse(); }
   /** The bill comes first, then the good news. */
-  cure(soft, rush) { const L = this.L, id = L.ill?.id, fee = (id ? ILL[id][2] : 300) * (rush ? 1.4 : 1) * (soft ? .5 : 1); this.pay(-Math.round(fee / 10) * 10); L.health = Math.min(100, Math.max(L.health, id || rush ? 62 : L.health) + (rush ? 0 : 14)); if (rush) { L.bowl = Math.max(L.bowl, 70); L.water = Math.max(L.water, 70); } L.ill = null; if (id) this.note_('ill', { id, soft: !!soft }); this.g.save(); }
+  cure(soft, rush) { const L = this.L, id = L.ill?.id, fee = (id ? ILL[id][2] : 300) * (rush ? 1.4 : 1) * (soft ? .5 : 1); this.pay(-Math.round(fee / 10) * 10); L.health = Math.min(100, Math.max(L.health, id || rush ? 62 : L.health) + (rush ? 0 : 14)); if (rush) { L.bowl = Math.max(L.bowl, 70); L.water = Math.max(L.water, 70); } delete L.prompt; L.ill = null; if (id) this.note_('ill', { id, soft: !!soft }); this.g.save(); }
   careFor(dt) { const L = this.L; if ((this.ac = (this.ac || 0) + dt) < 1.2) return; this.ac = 0; for (const k of ['food', 'bed', 'corn']) if (L[k] < 1 && this.buy(k)) return; if (L.bowl < 22) this.care('feed'); else if (L.water < 22) this.care('water'); else if (L.clean < 34) this.care('clean'); else if (!this.asleep && L.t > .3 && L.t < .7 && !this.act) { if (L.treat !== L.m && L.kg < 4 && L.m % 2 === 0) this.care('treat'); else if (L.hand !== Math.floor((L.m + L.t) * 2) && L.bond < 88) this.care('hand'); } }
-  ask(id) { this.card = id; this.g.sound.note(); this.ui.ask(id, EVT[id]); }
-  answer(i) { const id = this.card, e = EVT[id][3 + i], L = this.L, x = e[2]; L.ev.push(id); for (const k of ['bond', 'health', 'fit', 'clean']) if (x[k]) L[k] = clamp(L[k] + x[k], 1, 100); if (x.kg) L.kg += x.kg; if (x.money) this.pay(x.money); this.note_('ev', { id, i }); this.g.save(); return tx(e[1]); }
+  // Save only the unresolved question, never a timer or an already-paid bill.
+  ask(id) {
+    const L = this.L;
+    this.card = id === 'rush' ? 'vet' : id;
+    if (L.prompt !== id) {
+      L.prompt = id;
+      this.g.save();
+    }
+    if (id === 'day') { this.dawn = true; this.ui.day(); }
+    else if (id === 'sick') this.ui.sick(L.ill.id);
+    else if (id === 'vet' || id === 'rush') this.ui.clinic(id === 'rush');
+    else { this.ev = null; this.g.sound.note(); this.ui.ask(id, EVT[id]); }
+  }
+  dismiss() {
+    this.card = null;
+    if (!this.L.prompt) return;
+    delete this.L.prompt;
+    this.g.save();
+  }
+  answer(i) { const id = this.card, e = EVT[id][3 + i], L = this.L, x = e[2]; delete L.prompt; L.ev.push(id); for (const k of ['bond', 'health', 'fit', 'clean']) if (x[k]) L[k] = clamp(L[k] + x[k], 1, 100); if (x.kg) L.kg += x.kg; if (x.money) this.pay(x.money); this.note_('ev', { id, i }); this.g.save(); return tx(e[1]); }
 
   /* ─── Tanji ─── */
   now(id) { const A = this.g.auto; if (this.g.wh.on) this.g.leaveWheel(); this.g.cheek = this.g.cheek.filter((c) => c.star != null); this.g.act = null; A.stop(); this.asleep = false; this.pose = null; this.act = null; A.go(STAND.front, { tol: 4, after: () => { this.act = { id, t: id === 'treat' ? 7 : 4.5 }; this.pose = id === 'treat' ? 'eat' : 'stand'; } }); }
@@ -137,16 +164,19 @@ export class Life {
   camera(dt) {
     const g = this.g, v = this.v, I = g.input, C = g.camera, S = g.S.set, p = g.pos, port = innerWidth < innerHeight * .9; if (g.photo.on) { g.cam.dist = Math.min(g.cam.dist, 42); return false; } if (this.bye) { this.byeCam(dt); return true; } if (this.L.fresh) { const d = port ? 25 : 29, a = .43 + (S.calm ? 0 : Math.sin(g.world.time * .25) * .07), y = p.y + 2.9, sx = port ? 0 : innerHeight < 501 ? 7 : 0; C.position.set(p.x + Math.sin(a) * d, y + d * .17, p.z + Math.cos(a) * d); C.lookAt(p.x + Math.cos(a) * sx, y - (port ? 4.65 : innerHeight < 501 ? 0 : 2.95), p.z - Math.sin(a) * sx); C.fov = port ? 44 : 32; C.updateProjectionMatrix(); g.post.focus.value.set(d - 2, 6, 1.1, 0); v.x = p.x; v.y = p.y + 5; v.z = p.z; v.D = d; return true; }
     const dx = I.look[0], dy = I.look[1]; I.look[0] = I.look[1] = 0; if (dx || dy) { v.man = 6; v.yaw -= dx * .0042 * S.sens; v.pit = clamp(v.pit + dy * .0036 * S.sens * (S.inv ? -1 : 1), .03, 1.3); } else v.man = Math.max(0, v.man - dt);
-    let x, y, z, D, yaw = v.yaw, pit = v.pit, solid = true, k = 3.2; const inN = g.auto.home();
+    let x, y, z, D, yaw = v.yaw, pit = v.pit, solid = true, k = 3.2; const inN = g.underRoof;
     if (this.look) { const F = FOCUS[this.look]; [x, y, z, D, yaw, pit] = F; if (port) { D *= 1.25; y -= D * .16; } else x += Math.cos(yaw) * D * .16; solid = false; if (v.man) { v.yaw = yaw; } }
     else if (this.away) { const q = this.away.p; x = lerp(-60, -92, q); y = lerp(66, 34, q); z = lerp(-60, -124, q); D = lerp(port ? 250 : 200, 60, q); solid = false; pit = lerp(.24, .85, q); yaw = lerp(1.05, .3, q); }
     else if (this.wide) { x = -28; y = 58; z = -44; D = port ? 330 : 262; solid = false; pit = Math.max(pit, .16); if (!v.man && !S.calm) v.yaw = damp(v.yaw, .62 + Math.sin(g.world.time * .06) * .28, .5, dt); yaw = clamp(wrapAngle(v.yaw), -.35, 1.5); }
     else { x = lerp(-92, p.x, port ? .97 : .82); z = lerp(-110, p.z, port ? .95 : .8); y = p.y + 5 * this.size + 1; D = 74; if (this.L.auto && !v.man && !S.calm) { v.st += dt; if (v.st > 11) { v.st = 0; v.shot = (v.shot + 1) % 5; } const s = [[74, .22, .3], [44, -.35, .17], [96, .55, .5], [40, .3, .12], [62, 0, .8]][v.shot]; D = s[0]; v.yaw = damp(v.yaw, s[1] + Math.sin(g.world.time * .14) * .16, .9, dt); v.pit = damp(v.pit, s[2], .9, dt); yaw = v.yaw; pit = v.pit; } v.in = damp(v.in || 0, !inN && g.P.ceiling(p.x, p.z, p.y + 1) < p.y + 26 ? 1 : 0, 6, dt); if (v.in > .04) { pit = lerp(pit, Math.max(pit, .5), v.in); y += 6 * v.in; solid = false; } if (inN) { solid = false; pit = Math.max(pit, 1.02); D = Math.min(D, 54); } D *= v.k * (port ? 1.22 : 1) * lerp(.72, 1, this.size); if (port) y -= D * .07; }
-    if (port && this.card) { const s = D * .23; x += Math.sin(yaw) * Math.sin(pit) * s; z += Math.cos(yaw) * Math.sin(pit) * s; y -= Math.cos(pit) * s; }
+    // Frame Tanji above the card by tilting the view. Translating the camera
+    // downwards put it behind the front wall of the house on portrait screens.
+    const tilt = port && this.card ? clamp(.32 - 128 / innerHeight, 0, .145) : 0;
+    v.tilt = damp(v.tilt || 0, tilt, 6, dt);
     const oy = Math.max(v.y, p.y + 4); let lift = 0, side = 0; if (solid) { const need = Math.min(D, 40); let far = -1; out: for (const w of v.man ? [0] : [0, .5, -.5, 1, -1, 1.6, -1.6]) for (const u of [0, .3, .6, .9]) { const q = Math.min(1.36, pit + u), r = g.P.ray(v.x, oy, v.z, Math.sin(yaw + w) * Math.cos(q), Math.sin(q), Math.cos(yaw + w) * Math.cos(q), D); if (r > far + 2) { far = r; lift = q - pit; side = w; } if (r >= need) break out; } } v.lift = damp(v.lift || 0, lift, g.snap ? 99 : 5, dt); v.side = damp(v.side || 0, side, g.snap ? 99 : 4, dt); pit += v.lift; yaw += v.side;
     if (g.snap) { k = 99; g.snap = false; } v.x = damp(v.x, x, k, dt); v.y = damp(v.y, y, k, dt); v.z = damp(v.z, z, k, dt); v.cy = damp(v.cy, v.cy + wrapAngle(yaw - v.cy), v.man && !this.look ? 16 : k, dt); v.cp = damp(v.cp, pit, v.man && !this.look ? 16 : k, dt);
     const a = Math.sin(v.cy) * Math.cos(v.cp), b = Math.sin(v.cp), c = Math.cos(v.cy) * Math.cos(v.cp); let far = D; const B = g.P.bounds; if (solid) far = Math.max(Math.min(D, 34), Math.min(D, g.P.ray(v.x, oy, v.z, a, b, c, D) - .5)); else { if (a > 0) far = Math.min(far, (B[1] - 4 - v.x) / a); else if (a < 0) far = Math.min(far, (B[0] + 4 - v.x) / a); if (c > 0) far = Math.min(far, (B[3] - 4 - v.z) / c); if (b > 0) far = Math.min(far, (226 - v.y) / b); }
-    v.D = damp(v.D, far, far < v.D && solid ? 12 : k * .8, dt); C.position.set(v.x + a * v.D, v.y + b * v.D, v.z + c * v.D); C.lookAt(v.x, v.y, v.z); const fov = this.wide || this.look ? (port ? 58 : 44) : 36; if (Math.abs(C.fov - fov) > .05) { C.fov = damp(C.fov, fov, 4, dt); C.updateProjectionMatrix(); } g.post.focus.value.set(v.D - 2, Math.max(9, v.D * (this.wide || this.look ? .8 : .24)), this.wide || this.look ? .4 : .85, 0); return true;
+    v.D = damp(v.D, far, far < v.D && solid ? 12 : k * .8, dt); C.position.set(v.x + a * v.D, v.y + b * v.D, v.z + c * v.D); C.lookAt(v.x, v.y, v.z); C.rotateX(-v.tilt); const fov = this.wide || this.look ? (port ? 58 : 44) : 36; if (Math.abs(C.fov - fov) > .05) { C.fov = damp(C.fov, fov, 4, dt); C.updateProjectionMatrix(); } g.post.focus.value.set(v.D - 2, Math.max(9, v.D * (this.wide || this.look ? .8 : .24)), this.wide || this.look ? .4 : .85, 0); return true;
   }
 
   /* ─── good night ─── */

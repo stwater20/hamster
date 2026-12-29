@@ -13,23 +13,28 @@ const NEED = [['bowl', 'feed'], ['water', 'water'], ['clean', 'clean'], ['fit', 
 
 export class LifeUI {
   constructor(ui) {
-    this.ui = ui; const root = this.root = h(`<div class="lf" hidden><div class="me"><div class="disc"><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle class="v" cx="50" cy="50" r="46" pathLength="100"/></svg>${FACE}</div><div class="info"><p class="clk"><b></b><i></i></p><p class="do"></p><div class="line" aria-hidden="true"><u></u>${STAGE.slice(1).map((m) => `<s style="left:${m / 30 * 100}%"></s>`).join('')}</div></div></div>
+    this.ui = ui; const root = this.root = h(`<div class="lf" hidden><div class="me"><div class="disc"><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle class="v" cx="50" cy="50" r="46" pathLength="100"/></svg>${FACE}</div><div class="info"><p class="clk"><b><span></span> <span></span></b><i></i></p><p class="do"></p><div class="line" aria-hidden="true"><u></u>${STAGE.slice(1).map((m) => `<s style="left:${m / 30 * 100}%"></s>`).join('')}</div></div></div>
       <ul class="needs">${NEED.map(([k, i]) => `<li data-n="${k}"><span>${ic(i)}</span><b>${t('n_' + k)}</b><i></i></li>`).join('')}</ul>
-      <nav class="tools"><button data-l="auto" class="tx" aria-pressed="false">${ic('auto')}<span>${t('auto')}</span></button><button data-l="speed" class="tx" aria-label="${t('speed')}" title="${t('speed')}"><span>1×</span></button><div class="more"><button data-l="wide" aria-label="${t('viewRoom')}" title="${t('viewRoom')}">${ic('eye')}<span>${t('viewRoom')}</span></button><button data-l="film" aria-label="${t('film')}" title="${t('film')}">${ic('film')}<span>${t('film')}</span></button><button data-l="shoot" aria-label="${t('photo')}" title="${t('photo')}">${ic('cam')}<span>${t('photo')}</span></button><button data-l="album" aria-label="${t('album')}" title="${t('album')}">${ic('book')}<span>${t('album')}</span></button><button data-a="badges" aria-label="${t('badges')}" title="${t('badges')}">${ic('medal')}<u class="badge-dot"></u><span>${t('badges')}</span></button><button data-l="menu" aria-label="${t('settings')}" title="${t('settings')}">${ic('gear')}<span>${t('settings')}</span></button></div><button class="open" data-l="more" aria-label="${t('menu')}">${ic('menu')}</button></nav>
+      <nav class="tools"><button data-l="auto" class="tx" aria-label="${t('careToggle')}" title="${t('careToggle')}" aria-pressed="false">${ic('auto')}<span>${t('auto')}</span></button><button data-l="speed" class="tx" aria-label="${t('speed')}" title="${t('speed')}"><span>1×</span></button><div class="more"><button data-l="wide" aria-label="${t('viewRoom')}" title="${t('viewRoom')}">${ic('eye')}<span>${t('viewRoom')}</span></button><button data-l="film" aria-label="${t('film')}" title="${t('film')}">${ic('film')}<span>${t('film')}</span></button><button data-l="shoot" aria-label="${t('photo')}" title="${t('photo')}">${ic('cam')}<span>${t('photo')}</span></button><button data-l="album" aria-label="${t('album')}" title="${t('album')}">${ic('book')}<span>${t('album')}</span></button><button data-a="badges" aria-label="${t('badges')}" title="${t('badges')}">${ic('medal')}<u class="badge-dot"></u><span>${t('badges')}</span></button><button data-l="menu" aria-label="${t('settings')}" title="${t('settings')}">${ic('gear')}<span>${t('settings')}</span></button></div><button class="open" data-l="more" aria-expanded="false" aria-label="${t('menu')}">${ic('menu')}</button></nav>
       <div class="dock">${CARE.map((k) => `<button data-c="${k}">${ic(k)}<span>${t('c_' + k)}</span>${STOCK[k] ? '<em></em>' : ''}</button>`).join('')}<button class="up" data-l="room">${ic('shop')}<span>${t('store')}</span><em></em></button></div>
       <p class="tip" role="status"></p><div class="shop" hidden></div><div class="gig" hidden></div><div class="ask" hidden></div></div>`);
-    ui.root.insertBefore(root, ui.el.say); const q = (s) => root.querySelector(s); this.e = { m: q('.clk b'), st: q('.clk i'), doing: q('.do'), line: q('.line u'), ring: q('.ring .v'), face: q('.face'), tip: q('.tip'), ask: q('.ask'), shop: q('.shop'), gig: q('.gig'), tools: q('.tools'), sh: q('.up em'), up: q('.up'), vet: q('[data-c=vet]'), auto: q('[data-l=auto]'), sp: q('[data-l=speed] span'), wide: q('[data-l=wide]'), st_: Object.fromEntries(Object.entries(STOCK).map(([k, s]) => [s, q(`[data-c=${k}] em`)])), need: Object.fromEntries(NEED.map(([k]) => [k, q(`[data-n=${k}]`)])) };
-    root.addEventListener('click', (e) => { const b = e.target.closest('[data-c],[data-l]'); if (!b || !this.life) { this.e.tools.classList.remove('on'); return; } ui.g.sound.ui(); ui.buzz(); if (b.dataset.l !== 'more') this.e.tools.classList.remove('on'); if (b.dataset.c) this.life.care(b.dataset.c); else this[b.dataset.l](); });
+    ui.root.insertBefore(root, ui.el.say); const q = (s) => root.querySelector(s); this.e = { name: q('.clk b span'), m: q('.clk b span:last-child'), st: q('.clk i'), doing: q('.do'), line: q('.line u'), ring: q('.ring .v'), face: q('.face'), tip: q('.tip'), ask: q('.ask'), shop: q('.shop'), gig: q('.gig'), tools: q('.tools'), sh: q('.up em'), up: q('.up'), vet: q('[data-c=vet]'), auto: q('[data-l=auto]'), sp: q('[data-l=speed] span'), wide: q('[data-l=wide]'), st_: Object.fromEntries(Object.entries(STOCK).map(([k, s]) => [s, q(`[data-c=${k}] em`)])), need: Object.fromEntries(NEED.map(([k]) => [k, q(`[data-n=${k}]`)])) };
+    root.addEventListener('click', (e) => { const b = e.target.closest('[data-c],[data-l]'); if (!b || !this.life) { this.closeTools(); return; } ui.g.sound.ui(); ui.buzz(); if (b.dataset.l !== 'more') this.closeTools(); if (b.dataset.c) this.life.care(b.dataset.c); else this[b.dataset.l](); });
   }
   get life() { return this.ui.g.life; }
   get S() { return this.ui.g.S; }
   get filming() { return !!this.ui.root.dataset.film; }
   get busy() { return !!this.item || !!this.ui.panel || !!this.pic; }
-  show(v) { this.root.hidden = !v; if (!v) { this.closeShop(); this.shutAsk(true); this.e.gig.hidden = true; } else { this.ui.hud(false); this.sync(); } }
+  show(v) { this.closeTools(); this.root.hidden = !v; if (!v) { this.closeShop(); this.shutAsk(true); this.e.gig.hidden = true; } else { this.ui.hud(false); this.sync(); } }
   /* ─── buttons ─── */
-  more() { this.e.tools.classList.toggle('on'); }
-  auto() { const L = this.life.L; if (L.fresh) return; L.auto = !L.auto; this.life.v.st = 0; this.life.v.man = 0; this.note(t(L.auto ? 'autoCare' : 'autoCareOff')); this.sync(); this.arm(); }
-  speed() { const L = this.life.L; L.speed = { 1: 3, 3: 0, 0: 1 }[L.speed] ?? 1; this.sync(); }
+  setTools(open) {
+    this.e.tools.classList.toggle('on', open);
+    this.e.tools.querySelector('.open').setAttribute('aria-expanded', open);
+  }
+  more() { this.setTools(!this.e.tools.classList.contains('on')); }
+  closeTools() { if (this.e.tools.classList.contains('on')) this.setTools(false); }
+  auto() { const L = this.life.L; if (L.fresh) return; L.auto = !L.auto; this.life.v.st = 0; this.life.v.man = 0; this.note(t(L.auto ? 'autoCare' : 'autoCareOff')); this.sync(); this.arm(); this.ui.g.save(); }
+  speed() { const L = this.life.L; L.speed = { 1: 3, 3: 0, 0: 1 }[L.speed] ?? 1; this.sync(); this.ui.g.save(); }
   wide() { const l = this.life; l.wide = !l.wide; l.v.man = 0; if (l.wide) { l.v.yaw = .62; l.v.pit = .26; } else { l.v.yaw = .22; l.v.pit = .3; } this.sync(); }
   shoot() { this.ui.photo(true); } menu() { this.ui.open('settings'); } album() { this.ui.open('album'); } film() { this.ui.film.toggle(); }
   room() { this.item ? this.closeShop() : this.openShop(this.lastItem || 'sup'); }
@@ -39,23 +44,52 @@ export class LifeUI {
   note(s, d = 3.6) { if (this.filming) return this.ui.caption(s, d + .8); const e = this.e.tip; e.textContent = s; e.classList.add('on'); clearTimeout(this.nt); this.nt = setTimeout(() => e.classList.remove('on'), d * 1000); }
   toast(s) { if (!this.filming) this.ui.push({ s }); }
   frame(dt) {
-    const l = this.life, L = l.L, e = this.e; if ((this.ft = (this.ft || 0) - dt) > 0) return; this.ft = .2; this.root.classList.toggle('out', !!l.away); e.m.textContent = `${L.name}　${t('months', L.m)}`; e.st.textContent = `${t('stages')[l.stage]}　${l.grams} g`; const sick = L.ill && !l.sickAt, d = sick && !l.asleep ? t('notWell') : t('doing')[l.doing]; if (e.doing.textContent !== d) e.doing.textContent = d; e.doing.classList.toggle('bad', !!sick); e.vet.classList.toggle('hey', !!sick); e.line.style.width = clamp((L.m + (L.frozen ? 0 : L.t)) / 30) * 100 + '%'; e.ring.style.strokeDashoffset = 100 - L.health; e.ring.classList.toggle('low', L.health < 45); e.sh.textContent = money(this.S.money).slice(3); e.sh.classList.toggle('no', this.S.money < 0); for (const k in e.st_) { e.st_[k].textContent = L[k]; e.st_[k].classList.toggle('no', !L[k]); }
+    const l = this.life, L = l.L, e = this.e; if ((this.ft = (this.ft || 0) - dt) > 0) return; this.ft = .2; this.root.classList.toggle('out', !!l.away); e.name.textContent = L.name; e.m.textContent = t('months', L.m); e.st.textContent = `${t('stages')[l.stage]} ${l.grams} g`; const sick = L.ill && !l.sickAt, d = sick && !l.asleep ? t('notWell') : t('doing')[l.doing]; if (e.doing.textContent !== d) e.doing.textContent = d; e.doing.classList.toggle('bad', !!sick); e.vet.classList.toggle('hey', !!sick); e.line.style.width = clamp((L.m + (L.frozen ? 0 : L.t)) / 30) * 100 + '%'; e.ring.style.strokeDashoffset = 100 - L.health; e.ring.classList.toggle('low', L.health < 45); e.sh.textContent = money(this.S.money).replace('NT$', ''); e.sh.classList.toggle('no', this.S.money < 0); for (const k in e.st_) { e.st_[k].textContent = L[k]; e.st_[k].classList.toggle('no', !L[k]); }
     for (const [k] of NEED) { const n = e.need[k]; n.style.setProperty('--n', L[k] / 100); n.classList.toggle('low', L[k] < 25); }
     portrait(e.face, L.coat, L.m + L.t, 0, 0, false, this.S.gear);
   }
   photo(img, cap, m) { const p = this.pic = h(`<figure class="snap"><img src="${img}" alt=""><figcaption>${esc(cap)}<small>${t('months', m)}</small></figcaption></figure>`); this.root.append(p); next(p); const end = () => { if (this.pic !== p) return; this.pic = null; p.classList.remove('on'); setTimeout(() => p.remove(), 500); }; p.onclick = end; setTimeout(end, 5200); }
   /* ─── slips of paper ─── */
-  slip(html, cls = '') { const e = this.e.ask; this.closeShop(); clearTimeout(this.at); clearTimeout(this.hide_); this.pick = null; e.hidden = false; e.innerHTML = `<div class="slip ${cls}">${html}</div>`; next(e); return e; }
-  shutAsk(now) { const e = this.e.ask; clearTimeout(this.at); e.classList.remove('on'); this.pick = null; if (this.life) this.life.card = null; clearTimeout(this.hide_); this.hide_ = setTimeout(() => { e.hidden = true; e.innerHTML = ''; }, now ? 0 : 260); }
-  arm(ms = 6500) { clearTimeout(this.at); const L = this.life?.L; if (L?.auto && !L.fresh && this.pick) this.at = setTimeout(() => this.pick?.(0), ms); }
+  slip(html, cls = '') { const e = this.e.ask; this.closeTools(); this.closeShop(); this.pending = null; clearTimeout(this.hide_); this.pick = null; e.inert = false; e.hidden = false; e.innerHTML = `<div class="slip ${cls}">${html}</div>`; next(e); return e; }
+  shutAsk(now) { const e = this.e.ask; this.pending = null; e.inert = true; e.classList.remove('on'); this.pick = null; if (this.life && !now) this.life.dismiss(); clearTimeout(this.hide_); this.hide_ = setTimeout(() => { e.hidden = true; e.innerHTML = ''; }, now ? 0 : 260); }
+  // Advance decisions with the game. A hidden tab or a paused game must not
+  // answer a question, start a shift or pay the vet on the player's behalf.
+  later(seconds, run, resume) { this.pending = { seconds, run, resume }; }
+  tickDecision(dt) {
+    const task = this.pending;
+    if (!task || (task.seconds -= dt) > 0) return;
+    this.pending = null;
+    task.run();
+  }
+  leaveFilm() {
+    const task = this.pending;
+    this.pending = null;
+    task?.resume?.();
+  }
+  arm(ms = 6500) {
+    const L = this.life?.L;
+    this.pending = null;
+    if (L?.auto && !L.fresh && this.pick) this.later(ms / 1000, () => this.pick(0));
+  }
   opts(e, list) { let hit; e.querySelectorAll('[data-o]').forEach((n) => { n.onclick = () => { if (hit) return; hit = true; this.ui.g.sound.ui(); this.ui.buzz(); list(+n.dataset.o); }; }); }
   ask(id, ev) {
-    const [, , q, a, b, src] = ev, o = Math.random() < .5 ? [[b, 1], [a, 0]] : [[a, 0], [b, 1]]; if (this.filming) { this.ui.caption(tx(q), 5.4); setTimeout(() => { if (!this.life || this.life.card !== id) return; this.ui.caption(this.life.answer(0), 6); setTimeout(() => { if (this.life?.card === id) this.life.card = null; }, 5200); }, 5600); return; }
+    const [, , q, a, b, src] = ev, o = Math.random() < .5 ? [[b, 1], [a, 0]] : [[a, 0], [b, 1]];
+    if (this.filming) {
+      this.ui.caption(tx(q), 5.4);
+      this.later(5.6, () => {
+        this.ui.caption(this.life.answer(0), 6);
+        const finish = () => { this.life.card = null; };
+        this.later(5.2, finish, finish);
+      }, () => this.ask(id, ev));
+      return;
+    }
     const e = this.slip(`<p>${esc(tx(q))}</p><div class="opts">${o.map(([x, i]) => `<button data-o="${i}">${esc(tx(x[0]))}</button>`).join('')}</div>`), pick = (i) => { const s = this.life.answer(i); this.ui.g.sound[i ? 'spit' : 'find'](); this.after(esc(s), src ? `<small>${t('src')}：${src}</small>` : ''); }; this.opts(e, pick); this.pick = pick; this.arm();
   }
   after(s, x = '', then) { const e = this.slip(`<p>${s}</p>${x}<button class="btn go">${t('next')}</button>`), go = () => { this.shutAsk(); then?.(); }; e.querySelector('.go').onclick = go; this.pick = go; this.arm(5600); }
   choice() {
-    const l = this.life; l.card = 'stay'; const pick = (i) => { const L = l.L; delete L.ending; if (i) { L.frozen = true; this.note(t('stayed'), 5); } else L.last = true; this.shutAsk(); this.ui.g.save(); }; if (this.filming) { this.ui.caption(t('staySoon'), 6); setTimeout(() => pick(0), 6000); return; }
+    // This choice changes the pet's future, even when the player is watching a film.
+    if (this.filming) this.ui.film.stop();
+    const l = this.life; l.card = 'stay'; const pick = (i) => { const L = l.L; delete L.ending; if (i) { L.frozen = true; this.note(t('stayed'), 5); } else L.last = true; this.shutAsk(); this.ui.g.save(); };
     const e = this.slip(`<p>${t('staySoon')}</p><h3>${t('stayQ')}</h3><div class="opts tall"><button data-o="1"><b>${t('stayHere')}</b><span>${t('stayHereSub')}</span></button><button data-o="0"><b>${t('stayOn')}</b><span>${t('stayOnSub')}</span></button></div>`, 'big'); this.opts(e, pick);
   }
   /* ─── the day job ─── */
@@ -73,12 +107,24 @@ export class LifeUI {
   }
   /* ─── the vet ─── */
   sick(id) {
-    const s = fill(t('ills')[id][0]); if (this.filming) { this.ui.caption(s, 5); setTimeout(() => { if (this.life?.card === 'sick') this.clinic(false); }, 5200); return; }
-    const pick = (i) => { if (i) { this.shutAsk(); this.note(t('notWell')); } else { this.life.card = 'vet'; this.clinic(false); } }, e = this.slip(`<p>${esc(s)}</p><div class="opts"><button data-o="0">${t('v_go')}</button><button data-o="1">${t('v_wait')}</button></div>`); this.opts(e, pick); this.pick = pick; this.arm();
+    const s = fill(t('ills')[id][0]); if (this.filming) {
+      this.ui.caption(s, 5);
+      this.later(5.2, () => { this.life.ask('vet'); }, () => this.sick(id));
+      return;
+    }
+    const pick = (i) => { if (i) { this.shutAsk(); this.note(t('notWell')); } else { this.life.ask('vet'); } }, e = this.slip(`<p>${esc(s)}</p><div class="opts"><button data-o="0">${t('v_go')}</button><button data-o="1">${t('v_wait')}</button></div>`); this.opts(e, pick); this.pick = pick; this.arm();
   }
   clinic(rush) {
     const l = this.life, L = l.L, S = this.S, id = L.ill?.id, x = id && t('ills')[id], fee = Math.round((id ? ILL[id][2] : 300) * (rush ? 1.4 : 1) / 10) * 10, kg = t(L.kg > 5 ? 'w_hi' : L.kg < -4 ? 'w_lo' : 'w_ok'), old = id === 'lump', fin = (soft) => { const owe = S.money < fee; l.cure(soft, rush); this.ui.g.sound.done(); if (id) this.after(esc(fill(soft ? t('v_softR') : x[3])), owe ? `<small>${t('v_owe')}</small>` : ''); else this.shutAsk(); };
-    if (this.filming) { this.ui.caption(fill(id ? x[1] : t('v_rush')), 6.4); setTimeout(() => { if (!this.life) return; l.cure(false, rush); if (id) this.ui.caption(fill(x[3]), 5.4); this.life.card = null; }, 6600); return; }
+    if (this.filming) {
+      this.ui.caption(fill(id ? x[1] : t('v_rush')), 6.4);
+      this.later(6.6, () => {
+        l.cure(false, rush);
+        if (id) this.ui.caption(fill(x[3]), 5.4);
+        l.card = null;
+      }, () => this.clinic(rush));
+      return;
+    }
     const row = (k, v) => `<div><dt>${t(k)}</dt><dd>${v}</dd></div>`, e = this.slip(`<h3>${t('v_slip')}<span>${esc(L.name)}　${t('months', L.m)}</span></h3><dl>${id || rush ? row('v_sign', esc(rush ? t('v_rush') : fill(x[0]))) : ''}${row('v_find', esc(id ? fill(x[1]) : fill(t('v_fine'), l.grams, kg)))}${id ? row('v_do', esc(x[2])) : ''}${row('v_fee', `<b>${money(fee)}</b>　<small>${coin}${money(S.money)}</small>`)}</dl><div class="opts">${id ? `<button data-o="0">${esc(x[2])}</button>${old ? `<button data-o="1">${esc(fill(t('v_soft')))}</button>` : ''}` : `<button data-o="0">${t(rush ? 'v_home' : 'v_check')}</button>`}${rush || old ? '' : `<button data-o="2" class="q">${t('v_later')}</button>`}</div>`, 'big vet'), pick = (i) => (i === 2 ? this.shutAsk() : fin(i === 1)); this.opts(e, pick); this.pick = pick; this.arm(7500);
   }
   /* ─── from the very start ─── */
