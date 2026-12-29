@@ -20,6 +20,11 @@ def asset_version(name):
 THREE = asset_version('vendor/three.js')
 MODS = ['/js/' + os.path.basename(f) for f in _src if '/js/' in f and not f.endswith('care.js')]
 IMPORTMAP = '<script type="importmap">' + json.dumps({'imports': {m: f'{m}?v={V}' for m in MODS}}, separators=(',', ':')) + '</script>\n'
+# Only the playable page needs an unobstructed viewport. The host injects
+# automatic ads after deployment, including an anchor over the touch controls.
+# Allow the import map, local game, site metrics and Cloudflare checks. Video
+# players run in their own frames, outside this script policy.
+GAME_POLICY = """<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com https://www.google-analytics.com">"""
 STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2H13V4H15V8H22V11H20V13H18V17H19V21H16V20H14V18H10V20H8V21H5V17H6V13H4V11H2V8H9V4H11Z"/></svg>'
 
 def game_text():
@@ -57,13 +62,14 @@ def tip(i):
 
 def shell(i, path, title, desc, body, extra='', cls='', scripts='', noindex=False):
     lang, base, _ = LANGS[i]; url = f'{SITE}{base}/{path}'; og = OG[i]
+    policy = GAME_POLICY + '\n' if not path else ''
     alt = ''.join(f'<link rel="alternate" hreflang="{c}" href="{SITE}{p}/{path}">' for c, p, _ in LANGS) + f'<link rel="alternate" hreflang="x-default" href="{SITE}/{path}">'
     meta = '<meta name="robots" content="noindex">' if noindex else f'<link rel="canonical" href="{url}">{alt}'
     return f'''<!doctype html>
 <html lang="{lang}"{f' class="{cls}"' if cls else ''}>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+{policy}<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 {meta}
@@ -132,7 +138,11 @@ def home(i):
 {foot(i)}'''
     data = ld({'@context': 'https://schema.org', '@type': 'VideoGame', 'name': X.NAME[i] + ('：' if i != 1 else ': ') + X.SUB[i], 'alternateName': X.NAME[i], 'description': H['desc'][i], 'url': SITE + base, 'image': f'{SITE}/{OG[i]}', 'inLanguage': LANGS[i][0], 'gamePlatform': 'Web browser', 'applicationCategory': 'Game', 'operatingSystem': 'Any', 'genre': ['Adventure', 'Simulation'], 'playMode': 'SinglePlayer', 'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'TWD'}, 'author': {'@type': 'Organization', 'name': 'sectools.tw', 'url': 'https://sectools.tw'}})
     data += ld({'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q[i], 'acceptedAnswer': {'@type': 'Answer', 'text': plain(a[i])}} for q, a in H['faq']]})
-    extra = f'<link rel="stylesheet" href="/css/game.css?v={V}">\n<link rel="preload" as="script" href="/vendor/three.js?v={THREE}">\n' + IMPORTMAP + f'<link rel="modulepreload" href="/js/main.js?v={V}">\n' + data
+    # The browser otherwise discovers the last dependency after four requests
+    # in sequence. Every module in the map is required to reach the menu.
+    preload = ''.join(f'<link rel="modulepreload" href="{m}?v={V}">\n'
+                      for m in sorted(MODS, key=lambda m: m != '/js/main.js'))
+    extra = f'<link rel="stylesheet" href="/css/game.css?v={V}">\n<link rel="preload" as="script" href="/vendor/three.js?v={THREE}">\n' + IMPORTMAP + preload + data
     fail = "document.documentElement.classList.add('load-error')"
     return shell(i, '', H['title'][i], H['desc'][i], body, extra, scripts=f'<script src="/vendor/three.js?v={THREE}" onerror="{fail}" defer></script>\n<script type="module" src="/js/main.js?v={V}" onerror="{fail}"></script>\n')
 
